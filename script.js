@@ -1,0 +1,573 @@
+/* =========================================================
+   Webinar MyFly — interações da landing page
+   - Contagem regressiva para 25/12/2026, 12h (America/Sao_Paulo)
+   - Validação e envio do formulário de inscrição
+   - Modal da Política de Privacidade e rolagem da chamada final
+   ========================================================= */
+
+(function () {
+  'use strict';
+
+  var CONFIG = {
+    // Cole aqui a URL do Web App do Google Apps Script (termina com /exec).
+    // Também é possível informar a URL no atributo data-endpoint do <form>.
+    endpoint: '',
+    minFillMs: 2500,
+    requestTimeoutMs: 20000,
+    eventStart: '2026-12-25T12:00:00-03:00'
+  };
+
+  var SEGMENTOS = ['Varejo', 'Contabilidade', 'Comércio', 'Outro'];
+  var FIELD_NAMES = ['nome', 'email', 'empresa', 'segmento', 'cargo', 'whatsapp', 'consentimento'];
+  var MSG_SPAM = 'Não foi possível enviar sua inscrição. Recarregue a página e tente novamente.';
+  var MSG_GENERIC_ERROR = 'Não foi possível enviar sua inscrição. Verifique sua conexão e tente novamente.';
+
+  var prefersReducedMotion = !!(
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+
+  /* ---------------------------------------------------------
+     Contagem regressiva
+     --------------------------------------------------------- */
+  function initCountdown() {
+    var root = document.getElementById('countdown');
+    if (!root) return;
+
+    var grid = document.getElementById('countdown-grid');
+    var title = document.getElementById('countdown-title');
+    var ended = document.getElementById('countdown-ended');
+    var els = {
+      days: document.getElementById('cd-days'),
+      hours: document.getElementById('cd-hours'),
+      minutes: document.getElementById('cd-minutes'),
+      seconds: document.getElementById('cd-seconds')
+    };
+    var target = new Date(CONFIG.eventStart).getTime();
+    var timerId = null;
+
+    function pad(value) {
+      return String(value).padStart(2, '0');
+    }
+
+    function showEnded() {
+      if (grid) grid.hidden = true;
+      if (title) title.hidden = true;
+      if (ended) ended.hidden = false;
+      root.setAttribute('aria-label', 'O Webinar MyFly já começou.');
+      if (timerId !== null) {
+        window.clearInterval(timerId);
+        timerId = null;
+      }
+    }
+
+    function render() {
+      var diff = target - Date.now();
+      if (!Number.isFinite(target) || diff <= 0) {
+        showEnded();
+        return;
+      }
+
+      var totalSeconds = Math.floor(diff / 1000);
+      var days = Math.floor(totalSeconds / 86400);
+      var hours = Math.floor((totalSeconds % 86400) / 3600);
+      var minutes = Math.floor((totalSeconds % 3600) / 60);
+      var seconds = totalSeconds % 60;
+
+      if (els.days) els.days.textContent = pad(days);
+      if (els.hours) els.hours.textContent = pad(hours);
+      if (els.minutes) els.minutes.textContent = pad(minutes);
+      if (els.seconds) els.seconds.textContent = pad(seconds);
+    }
+
+    if (!Number.isFinite(target)) {
+      showEnded();
+      return;
+    }
+
+    render();
+    if (timerId === null && target > Date.now()) {
+      timerId = window.setInterval(render, 1000);
+    }
+  }
+
+  /* ---------------------------------------------------------
+     Formulário de inscrição
+     --------------------------------------------------------- */
+  function makeId() {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      return window.crypto.randomUUID();
+    }
+    var bytes = new Uint8Array(16);
+    if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
+      window.crypto.getRandomValues(bytes);
+    } else {
+      for (var i = 0; i < bytes.length; i++) {
+        bytes[i] = Math.floor(Math.random() * 256);
+      }
+    }
+    return Array.prototype.map.call(bytes, function (b) {
+      return b.toString(16).padStart(2, '0');
+    }).join('');
+  }
+
+  function maskWhatsapp(raw) {
+    var digits = String(raw || '').replace(/\D/g, '');
+    if ((digits.length === 12 || digits.length === 13) && digits.indexOf('55') === 0) {
+      digits = digits.slice(2);
+    }
+    digits = digits.slice(0, 11);
+    if (!digits) return '';
+    if (digits.length <= 2) return '(' + digits;
+
+    var ddd = digits.slice(0, 2);
+    var rest = digits.slice(2);
+    var splitAt = digits.length > 10 ? 5 : 4;
+    if (rest.length <= splitAt) return '(' + ddd + ') ' + rest;
+    return '(' + ddd + ') ' + rest.slice(0, splitAt) + '-' + rest.slice(splitAt);
+  }
+
+  function initForm() {
+    var form = document.getElementById('inscricao-form');
+    if (!form) return;
+
+    var submitBtn = document.getElementById('submit-btn');
+    var btnLabel = submitBtn ? submitBtn.querySelector('.btn-label') : null;
+    var statusBox = document.getElementById('form-status');
+    var successPanel = document.getElementById('success-panel');
+    var successGreeting = document.getElementById('success-greeting');
+
+    var fields = {
+      nome: form.elements.namedItem('nome'),
+      email: form.elements.namedItem('email'),
+      empresa: form.elements.namedItem('empresa'),
+      segmento: form.elements.namedItem('segmento'),
+      cargo: form.elements.namedItem('cargo'),
+      whatsapp: form.elements.namedItem('whatsapp'),
+      consentimento: form.elements.namedItem('consentimento'),
+      website: form.elements.namedItem('website')
+    };
+
+    if (!fields.nome || !fields.email || !submitBtn || !statusBox || !successPanel) return;
+
+    if (!statusBox.hasAttribute('tabindex')) statusBox.setAttribute('tabindex', '-1');
+
+    var startedAt = Date.now();
+    var isSubmitting = false;
+    var submissionId = makeId();
+
+    var validators = {
+      nome: function (value) {
+        var v = String(value || '').replace(/\s+/g, ' ').trim();
+        if (!v) return 'Informe seu nome.';
+        if (v.length < 2) return 'Informe seu nome completo.';
+        return '';
+      },
+      email: function (value) {
+        var v = String(value || '').trim();
+        if (!v) return 'Informe seu e-mail.';
+        if (v.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) {
+          return 'Digite um e-mail válido, como nome@empresa.com.br.';
+        }
+        return '';
+      },
+      empresa: function (value) {
+        var v = String(value || '').trim();
+        if (v.length < 2) return 'Informe o nome da sua empresa.';
+        return '';
+      },
+      segmento: function (value) {
+        if (SEGMENTOS.indexOf(String(value || '')) === -1) {
+          return 'Selecione o segmento da sua empresa.';
+        }
+        return '';
+      },
+      cargo: function (value) {
+        var v = String(value || '').trim();
+        if (v.length < 2) return 'Informe seu cargo.';
+        return '';
+      },
+      whatsapp: function (value) {
+        var v = String(value || '').trim();
+        if (!v) return '';
+        var digits = v.replace(/\D/g, '');
+        var ddd = Number(digits.slice(0, 2));
+        if ((digits.length !== 10 && digits.length !== 11) || ddd < 11 || ddd > 99) {
+          return 'Digite um WhatsApp válido com DDD, por exemplo (11) 91234-5678.';
+        }
+        return '';
+      },
+      consentimento: function (_value, input) {
+        if (!input || !input.checked) {
+          return 'É necessário aceitar a Política de Privacidade para continuar.';
+        }
+        return '';
+      }
+    };
+
+    function wrapperFor(name) {
+      return form.querySelector('[data-field="' + name + '"]');
+    }
+
+    function errorElFor(name) {
+      return document.getElementById('erro-' + name);
+    }
+
+    function setFieldError(name, message) {
+      var wrapper = wrapperFor(name);
+      var input = fields[name];
+      var errorEl = errorElFor(name);
+      if (!wrapper || !input || !errorEl) return;
+
+      if (message) {
+        wrapper.classList.add('has-error');
+        input.setAttribute('aria-invalid', 'true');
+        errorEl.textContent = message;
+        errorEl.hidden = false;
+      } else {
+        wrapper.classList.remove('has-error');
+        input.removeAttribute('aria-invalid');
+        errorEl.textContent = '';
+        errorEl.hidden = true;
+      }
+    }
+
+    function validateField(name) {
+      var input = fields[name];
+      var validator = validators[name];
+      if (!input || !validator) return '';
+      var message = validator(input.value, input);
+      setFieldError(name, message);
+      return message;
+    }
+
+    function validateAll() {
+      var firstInvalid = null;
+      FIELD_NAMES.forEach(function (name) {
+        var message = validateField(name);
+        if (message && !firstInvalid) firstInvalid = fields[name];
+      });
+      return firstInvalid;
+    }
+
+    function clearFormStatus() {
+      statusBox.textContent = '';
+      statusBox.hidden = true;
+    }
+
+    function showFormStatus(message, shouldFocus) {
+      statusBox.textContent = message;
+      statusBox.hidden = false;
+      if (shouldFocus) {
+        statusBox.focus({ preventScroll: true });
+        statusBox.scrollIntoView({
+          behavior: prefersReducedMotion ? 'auto' : 'smooth',
+          block: 'center'
+        });
+      }
+    }
+
+    function setSubmitting(state) {
+      isSubmitting = state;
+      submitBtn.disabled = state;
+      submitBtn.classList.toggle('is-loading', state);
+      form.setAttribute('aria-busy', state ? 'true' : 'false');
+      if (btnLabel) btnLabel.textContent = state ? 'Enviando inscrição...' : 'Quero minha vaga';
+    }
+
+    function showSuccess(nome) {
+      form.hidden = true;
+      var card = document.getElementById('inscricao');
+      if (card) card.classList.add('is-success');
+      var cleanName = String(nome || '').replace(/\s+/g, ' ').trim();
+      var firstName = cleanName ? cleanName.split(' ')[0] : '';
+      if (successGreeting) {
+        successGreeting.textContent = firstName
+          ? 'Tudo certo, ' + firstName + '! Sua vaga no Webinar MyFly está garantida.'
+          : 'Sua vaga no Webinar MyFly está garantida.';
+      }
+      successPanel.hidden = false;
+      successPanel.focus({ preventScroll: true });
+      successPanel.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'center'
+      });
+    }
+
+    function handleServerError(data) {
+      if (data && data.fields && typeof data.fields === 'object') {
+        var firstInvalid = null;
+        Object.keys(data.fields).forEach(function (name) {
+          if (Object.prototype.hasOwnProperty.call(fields, name) && typeof data.fields[name] === 'string') {
+            setFieldError(name, String(data.fields[name]).slice(0, 240));
+            if (!firstInvalid && fields[name]) firstInvalid = fields[name];
+          }
+        });
+        var summary = (typeof data.message === 'string' && data.message.trim())
+          ? data.message.trim()
+          : 'Revise os campos destacados e tente novamente.';
+        showFormStatus(summary, !firstInvalid);
+        if (firstInvalid) firstInvalid.focus();
+        return;
+      }
+
+      var message = (data && typeof data.message === 'string' && data.message.trim())
+        ? data.message.trim()
+        : 'Não foi possível registrar sua inscrição agora. Tente novamente em instantes.';
+      showFormStatus(message, true);
+    }
+
+    function sendRegistration(endpoint, payload) {
+      var controller = new AbortController();
+      var timeoutId = window.setTimeout(function () {
+        controller.abort();
+      }, CONFIG.requestTimeoutMs);
+
+      return fetch(endpoint, {
+        method: 'POST',
+        mode: 'cors',
+        redirect: 'follow',
+        cache: 'no-store',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      }).then(function (response) {
+        return response.text().then(function (text) {
+          var data = null;
+          try {
+            data = text ? JSON.parse(text) : null;
+          } catch (parseError) {
+            data = null;
+          }
+
+          if (!response.ok) {
+            if (data && typeof data.message === 'string') return data;
+            return {
+              ok: false,
+              code: 'HTTP_ERROR',
+              message: 'Não foi possível registrar sua inscrição agora. Tente novamente em instantes.'
+            };
+          }
+
+          if (!data || typeof data !== 'object' || Array.isArray(data)) {
+            return {
+              ok: false,
+              code: 'INVALID_RESPONSE',
+              message: 'Não foi possível confirmar sua inscrição. Tente novamente em instantes.'
+            };
+          }
+
+          return data;
+        });
+      }).finally(function () {
+        window.clearTimeout(timeoutId);
+      });
+    }
+
+    /* Máscara do WhatsApp */
+    if (fields.whatsapp) {
+      fields.whatsapp.addEventListener('input', function () {
+        var masked = maskWhatsapp(fields.whatsapp.value);
+        if (fields.whatsapp.value !== masked) {
+          fields.whatsapp.value = masked;
+        }
+        var wrapper = wrapperFor('whatsapp');
+        if (wrapper && wrapper.classList.contains('has-error')) {
+          validateField('whatsapp');
+        }
+      });
+    }
+
+    /* Validação ao sair do campo / alterar seleção */
+    FIELD_NAMES.forEach(function (name) {
+      var input = fields[name];
+      if (!input) return;
+      var wrapper = wrapperFor(name);
+      var isChoice = input.tagName === 'SELECT' || input.type === 'checkbox';
+
+      if (isChoice) {
+        input.addEventListener('change', function () {
+          validateField(name);
+        });
+      } else {
+        input.addEventListener('blur', function () {
+          validateField(name);
+        });
+        input.addEventListener('input', function () {
+          if (wrapper && wrapper.classList.contains('has-error')) {
+            validateField(name);
+          }
+        });
+      }
+    });
+
+    /* Envio */
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (isSubmitting) return;
+
+      clearFormStatus();
+
+      var firstInvalid = validateAll();
+      if (firstInvalid) {
+        showFormStatus('Confira os campos destacados para continuar.', false);
+        firstInvalid.focus();
+        return;
+      }
+
+      if (fields.website && fields.website.value.trim() !== '') {
+        showFormStatus(MSG_SPAM, true);
+        return;
+      }
+
+      var elapsedMs = Date.now() - startedAt;
+      if (elapsedMs < CONFIG.minFillMs) {
+        showFormStatus('Aguarde um instante e tente novamente.', true);
+        return;
+      }
+
+      var endpoint = String(form.getAttribute('data-endpoint') || CONFIG.endpoint || '').trim();
+      if (!endpoint) {
+        showFormStatus('As inscrições ainda não estão disponíveis. Tente novamente mais tarde.', true);
+        if (window.console && console.warn) {
+          console.warn('Webinar MyFly: configure CONFIG.endpoint em script.js com a URL do Web App do Apps Script.');
+        }
+        return;
+      }
+
+      var payload = {
+        nome: String(fields.nome.value || '').replace(/\s+/g, ' ').trim(),
+        email: String(fields.email.value || '').trim().toLowerCase(),
+        empresa: String(fields.empresa.value || '').trim(),
+        segmento: String(fields.segmento.value || ''),
+        cargo: String(fields.cargo.value || '').trim(),
+        whatsapp: fields.whatsapp ? String(fields.whatsapp.value || '').trim() : '',
+        consentimento: !!(fields.consentimento && fields.consentimento.checked),
+        website: fields.website ? fields.website.value : '',
+        elapsedMs: elapsedMs,
+        submissionId: submissionId
+      };
+
+      setSubmitting(true);
+
+      sendRegistration(endpoint, payload).then(function (result) {
+        var confirmed = !!(
+          result &&
+          result.ok === true &&
+          typeof result.id === 'string' &&
+          result.id.trim() !== ''
+        );
+
+        if (confirmed) {
+          showSuccess(payload.nome);
+        } else {
+          handleServerError(result);
+        }
+      }).catch(function (error) {
+        if (error && error.name === 'AbortError') {
+          showFormStatus('O envio demorou mais que o esperado. Verifique sua conexão e tente novamente.', true);
+        } else {
+          showFormStatus(MSG_GENERIC_ERROR, true);
+        }
+      }).finally(function () {
+        setSubmitting(false);
+      });
+    });
+  }
+
+  /* ---------------------------------------------------------
+     Modal da Política de Privacidade
+     --------------------------------------------------------- */
+  function initPrivacyDialog() {
+    var dialog = document.getElementById('privacy-dialog');
+    if (!dialog) return;
+
+    var lastTrigger = null;
+
+    function restoreFocus() {
+      if (lastTrigger && typeof lastTrigger.focus === 'function') {
+        lastTrigger.focus();
+      }
+    }
+
+    function openDialog(trigger) {
+      lastTrigger = trigger || null;
+      if (typeof dialog.showModal === 'function') {
+        if (!dialog.open) dialog.showModal();
+      } else {
+        dialog.setAttribute('open', '');
+      }
+    }
+
+    function closeDialog() {
+      if (typeof dialog.close === 'function' && dialog.open) {
+        dialog.close();
+      } else {
+        dialog.removeAttribute('open');
+        restoreFocus();
+      }
+    }
+
+    document.querySelectorAll('[data-open-privacy]').forEach(function (trigger) {
+      trigger.addEventListener('click', function (event) {
+        event.preventDefault();
+        event.stopPropagation();
+        openDialog(trigger);
+      });
+    });
+
+    dialog.querySelectorAll('[data-close-privacy]').forEach(function (button) {
+      button.addEventListener('click', closeDialog);
+    });
+
+    dialog.addEventListener('click', function (event) {
+      if (event.target === dialog) closeDialog();
+    });
+
+    dialog.addEventListener('close', restoreFocus);
+  }
+
+  /* ---------------------------------------------------------
+     Chamada final -> rola até o formulário
+     --------------------------------------------------------- */
+  function initScrollToForm() {
+    var triggers = document.querySelectorAll('[data-scroll-to-form]');
+    if (!triggers.length) return;
+
+    triggers.forEach(function (trigger) {
+      trigger.addEventListener('click', function (event) {
+        event.preventDefault();
+        var card = document.getElementById('inscricao');
+        if (!card) return;
+
+        card.scrollIntoView({
+          behavior: prefersReducedMotion ? 'auto' : 'smooth',
+          block: 'start'
+        });
+
+        window.setTimeout(function () {
+          var form = document.getElementById('inscricao-form');
+          var successPanel = document.getElementById('success-panel');
+          if (form && !form.hidden) {
+            var nome = document.getElementById('nome');
+            if (nome) nome.focus({ preventScroll: true });
+          } else if (successPanel && !successPanel.hidden) {
+            successPanel.focus({ preventScroll: true });
+          }
+        }, prefersReducedMotion ? 0 : 450);
+      });
+    });
+  }
+
+  function init() {
+    initCountdown();
+    initForm();
+    initPrivacyDialog();
+    initScrollToForm();
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

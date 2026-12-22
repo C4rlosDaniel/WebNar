@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Webinar MyFly | 25/12/2026 às 12h</title>
+  <meta name="description" content="Inscreva-se no Webinar MyFly: um encontro prático para varejistas e comércios em geral organizarem a gestão e prepararem o negócio para decolar. Dia 25/12/2026, às 12h (horário de Brasília).">
+  <meta name="theme-color" content="#E8502B">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="Webinar MyFly | 25/12/2026 às 12h">
+  <meta property="og:description" content="Um encontro prático para varejistas e comércios em geral que querem organizar a gestão e preparar o negócio para decolar.">
+  <link rel="icon" type="image/png" href="assets/logo-myfly.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#inscricao">Ir para o formulário de inscrição</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <img class="logo" src="assets/logo-myfly.png" alt="MyFly — Para o seu negócio decolar" width="225" height="225">
+    </div>
+  </header>
+
+  <main>
+    <!-- ===================== TOPO / INSCRIÇÃO ===================== -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">
+            <span class="eyebrow-dot" aria-hidden="true"></span>
+            Webinar MyFly · 25/12/2026 às 12h
+          </p>
+          <h1 id="hero-title">Organize a gestão e prepare seu negócio para <span class="highlight">decolar</span>.</h1>
+          <p class="hero-subtitle">Um encontro prático da MyFly para varejistas e comércios em geral que querem mais clareza no dia a dia e um plano simples para vender melhor.</p>
+        </div>
+
+        <div class="event-card" aria-labelledby="event-title">
+          <div class="event-date" aria-hidden="true">
+            <span class="event-month">Dez</span>
+            <span class="event-day">25</span>
+            <span class="event-year">2026</span>
+          </div>
+          <div class="event-info">
+            <p class="event-kicker" id="event-title">Webinar MyFly</p>
+            <p class="event-when">Sexta-feira, 25 de dezembro de 2026</p>
+            <p class="event-time">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M12 7v5l3 2"></path>
+              </svg>
+              12h (horário de Brasília)
+            </p>
+          </div>
+
+          <div class="countdown" id="countdown" role="timer" aria-live="off" aria-label="Contagem regressiva para o início do webinar">
+            <p class="countdown-title" id="countdown-title">Faltam para o webinar</p>
+            <div class="countdown-grid" id="countdown-grid">
+              <div class="count-box">
+                <span class="count-value" id="cd-days">00</span>
+                <span class="count-label">dias</span>
+              </div>
+              <div class="count-box">
+                <span class="count-value" id="cd-hours">00</span>
+                <span class="count-label">horas</span>
+              </div>
+              <div class="count-box">
+                <span class="count-value" id="cd-minutes">00</span>
+                <span class="count-label">min</span>
+              </div>
+              <div class="count-box">
+                <span class="count-value" id="cd-seconds">00</span>
+                <span class="count-label">seg</span>
+              </div>
+            </div>
+            <p class="countdown-ended" id="countdown-ended" hidden>O Webinar MyFly já começou.</p>
+          </div>
+        </div>
+
+        <div class="form-card" id="inscricao" tabindex="-1">
+          <div class="form-head">
+            <p class="form-kicker">Inscrição no Webinar MyFly</p>
+            <h2>Garanta sua vaga</h2>
+            <p class="form-intro">25/12/2026, às 12h (horário de Brasília). Preencha os dados abaixo para se inscrever. Os campos com <span class="req" aria-hidden="true">*</span> são obrigatórios.</p>
+          </div>
+
+          <form id="inscricao-form" class="signup-form" novalidate data-endpoint="">
+            <div id="form-status" class="form-status" role="alert" hidden></div>
+
+            <div class="form-grid">
+              <div class="field field--full" data-field="nome">
+                <label for="nome">Nome completo <span class="req" aria-hidden="true">*</span></label>
+                <input type="text" id="nome" name="nome" autocomplete="name" maxlength="120" placeholder="Seu nome completo" required aria-required="true" aria-describedby="erro-nome">
+                <p class="field-error" id="erro-nome" hidden></p>
+              </div>
+
+              <div class="field field--full" data-field="email">
+                <label for="email">E-mail <span class="req" aria-hidden="true">*</span></label>
+                <input type="email" id="email" name="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="nome@empresa.com.br" required aria-required="true" aria-describedby="erro-email">
+                <p class="field-error" id="erro-email" hidden></p>
+              </div>
+
+              <div class="field" data-field="empresa">
+                <label for="empresa">Empresa <span class="req" aria-hidden="true">*</span></label>
+                <input type="text" id="empresa" name="empresa" autocomplete="organization" maxlength="120" placeholder="Nome da sua empresa" required aria-required="true" aria-describedby="erro-empresa">
+                <p class="field-error" id="erro-empresa" hidden></p>
+              </div>
+
+              <div class="field" data-field="segmento">
+                <label for="segmento">Segmento <span class="req" aria-hidden="true">*</span></label>
+                <select id="segmento" name="segmento" required aria-required="true" aria-describedby="erro-segmento">
+                  <option value="">Selecione</option>
+                  <option value="Varejo">Varejo</option>
+                  <option value="Contabilidade">Contabilidade</option>
+                  <option value="Comércio">Comércio</option>
+                  <option value="Outro">Outro</option>
+                </select>
+                <p class="field-error" id="erro-segmento" hidden></p>
+              </div>
+
+              <div class="field" data-field="cargo">
+                <label for="cargo">Cargo <span class="req" aria-hidden="true">*</span></label>
+                <input type="text" id="cargo" name="cargo" autocomplete="organization-title" maxlength="100" placeholder="Ex.: Proprietário(a)" required aria-required="true" aria-describedby="erro-cargo">
+                <p class="field-error" id="erro-cargo" hidden></p>
+              </div>
+
+              <div class="field" data-field="whatsapp">
+                <label for="whatsapp">WhatsApp <span class="optional">(opcional)</span></label>
+                <input type="tel" id="whatsapp" name="whatsapp" autocomplete="tel-national" inputmode="tel" maxlength="20" placeholder="(11) 91234-5678" aria-describedby="erro-whatsapp">
+                <p class="field-error" id="erro-whatsapp" hidden></p>
+              </div>
+
+              <div class="field field--full field--consent" data-field="consentimento">
+                <label class="consent-label" for="consentimento">
+                  <input type="checkbox" id="consentimento" name="consentimento" required aria-required="true" aria-describedby="erro-consentimento">
+                  <span>Li e concordo com a <button type="button" class="inline-link" data-open-privacy>Política de Privacidade</button> e autorizo o tratamento dos meus dados para fins de inscrição e contato sobre este webinar.</span>
+                </label>
+                <p class="field-error" id="erro-consentimento" hidden></p>
+              </div>
+            </div>
+
+            <!-- Honeypot: visitantes não veem este campo; robôs costumam preenchê-lo. -->
+            <div class="hp-field" aria-hidden="true">
+              <label for="website">Não preencha este campo</label>
+              <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+            </div>
+
+            <button type="submit" class="btn btn-primary submit-btn" id="submit-btn">
+              <span class="btn-spinner" aria-hidden="true"></span>
+              <span class="btn-label">Quero minha vaga</span>
+            </button>
+
+            <p class="form-privacy-note">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+                <path d="M8 11V8a4 4 0 0 1 8 0v3"></path>
+              </svg>
+              Usamos seus dados apenas para registrar sua inscrição e entrar em contato sobre este webinar.
+            </p>
+          </form>
+
+          <div class="success-panel" id="success-panel" role="status" aria-live="polite" tabindex="-1" hidden>
+            <div class="success-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <path d="m5 12.5 4.5 4.5L19 7.5"></path>
+              </svg>
+            </div>
+            <h3>Inscrição confirmada!</h3>
+            <p id="success-greeting">Sua vaga no Webinar MyFly está garantida.</p>
+            <p class="success-details">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+                <path d="M8 3v4M16 3v4M3 10h18"></path>
+              </svg>
+              25/12/2026 · 12h (horário de Brasília)
+            </p>
+            <p class="success-note">Anote na agenda para não perder o encontro.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== O QUE VOCÊ VAI APRENDER ===================== -->
+    <!-- Conteúdo ilustrativo para prévia: substituir pelos tópicos oficiais do webinar. -->
+    <section class="section learn" aria-labelledby="learn-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">O que você vai aprender</p>
+          <h2 id="learn-title">Conteúdo prático para a rotina do seu negócio</h2>
+          <p class="section-lead">Três frentes essenciais para organizar a gestão, melhorar as vendas e planejar o próximo ciclo com mais segurança.</p>
+        </div>
+
+        <div class="learn-grid">
+          <article class="learn-card">
+            <div class="learn-card-top">
+              <span class="learn-number" aria-hidden="true">01</span>
+              <span class="learn-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                  <path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18a2 2 0 0 1 2 2v1"></path>
+                  <path d="M3 7.5V17a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-2"></path>
+                  <path d="M21 9v6h-4.5a3 3 0 0 1 0-6H21Z"></path>
+                  <circle cx="16.5" cy="12" r=".9" fill="currentColor" stroke="none"></circle>
+                </svg>
+              </span>
+            </div>
+            <h3>Controle financeiro sem complicação</h3>
+            <p>Como organizar entradas, saídas e contas a pagar para enxergar a saúde do caixa e tomar decisões com mais segurança.</p>
+          </article>
+
+          <article class="learn-card">
+            <div class="learn-card-top">
+              <span class="learn-number" aria-hidden="true">02</span>
+              <span class="learn-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                  <path d="M4 5v14h16"></path>
+                  <path d="m7 15 4-4 3 3 5-6"></path>
+                  <path d="M15 8h4v4"></path>
+                </svg>
+              </span>
+            </div>
+            <h3>Vendas que acompanham a sua rotina</h3>
+            <p>Estratégias simples para organizar o atendimento, entender o que mais vende e aproveitar melhor cada oportunidade.</p>
+          </article>
+
+          <article class="learn-card">
+            <div class="learn-card-top">
+              <span class="learn-number" aria-hidden="true">03</span>
+              <span class="learn-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                  <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+                  <path d="M8 3v4M16 3v4M3 10h18"></path>
+                  <path d="m8.5 15 2.5 2.5 4.5-5"></path>
+                </svg>
+              </span>
+            </div>
+            <h3>Planejamento para o próximo ano</h3>
+            <p>Um passo a passo para definir metas realistas, priorizar ações e começar o próximo ciclo com um plano claro para o negócio.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== PARA QUEM É ===================== -->
+    <section class="section audience" aria-labelledby="audience-title">
+      <div class="container">
+        <div class="section-head">
+          <p class="eyebrow">Para quem é</p>
+          <h2 id="audience-title">Feito para quem vive a rotina do negócio</h2>
+          <p class="section-lead">Se o seu dia a dia passa por gestão, vendas e decisões sobre o caixa, este encontro foi pensado para você.</p>
+        </div>
+
+        <div class="audience-grid">
+          <article class="audience-card">
+            <span class="audience-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <path d="M4 10v10h16V10"></path>
+                <path d="M3 10l2-5h14l2 5"></path>
+                <path d="M3 10a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"></path>
+                <path d="M9 20v-6h6v6"></path>
+              </svg>
+            </span>
+            <div>
+              <h3>Varejo</h3>
+              <p>Lojas e negócios de varejo que querem organizar a gestão, ter mais controle do dia a dia e vender com consistência.</p>
+            </div>
+          </article>
+
+          <article class="audience-card">
+            <span class="audience-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                <path d="M6 8h12l1 12H5L6 8Z"></path>
+                <path d="M9 8V6a3 3 0 0 1 6 0v2"></path>
+              </svg>
+            </span>
+            <div>
+              <h3>Comércios em geral</h3>
+              <p>Mercados, padarias, restaurantes, salões e outros comércios que precisam cuidar das finanças, das vendas e da operação.</p>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== QUEM APRESENTA ===================== -->
+    <!-- Minibiografia ilustrativa para prévia: revisar com o texto oficial da Equipe MyFly. -->
+    <section class="section presenter" aria-labelledby="presenter-title">
+      <div class="container presenter-grid">
+        <div class="presenter-media">
+          <!-- Para usar uma foto real, substitua este bloco por:
+               <img class="presenter-photo" src="assets/equipe-myfly.jpg" alt="Equipe MyFly"> -->
+          <div class="presenter-brand-card" role="img" aria-label="Equipe MyFly">
+            <img class="presenter-logo" src="assets/logo-myfly.png" alt="" width="225" height="225">
+          </div>
+        </div>
+
+        <div class="presenter-copy">
+          <p class="eyebrow">Quem apresenta</p>
+          <h2 id="presenter-title">Equipe MyFly</h2>
+          <p>O Webinar MyFly será conduzido pela Equipe MyFly, time que acompanha de perto a rotina de quem empreende e vai trazer uma conversa prática, direta e conectada aos desafios do varejo e do comércio.</p>
+          <p>Com uma abordagem acessível, a equipe vai apresentar caminhos para organizar a gestão e transformar o planejamento em ações simples no dia a dia do negócio.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== CHAMADA FINAL ===================== -->
+    <section class="section final-cta" aria-labelledby="cta-title">
+      <div class="container">
+        <div class="cta-card">
+          <div class="cta-copy">
+            <p class="eyebrow">Webinar MyFly</p>
+            <h2 id="cta-title">Pronto para fazer seu negócio decolar?</h2>
+            <p>Reserve sua vaga e participe no dia 25/12/2026, às 12h (horário de Brasília).</p>
+          </div>
+          <a href="#inscricao" class="btn btn-primary btn-large" data-scroll-to-form>
+            Quero minha vaga
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M5 12h14"></path>
+              <path d="m13 6 6 6-6 6"></path>
+            </svg>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img class="footer-logo" src="assets/logo-myfly.png" alt="MyFly" width="225" height="225">
+        <p>MyFly · Para o seu negócio decolar<br>Webinar MyFly — 25/12/2026, às 12h (horário de Brasília)</p>
+      </div>
+      <div class="footer-meta">
+        <button type="button" class="footer-link" data-open-privacy>Política de Privacidade</button>
+        <p>© 2026 MyFly. Todos os direitos reservados.</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ===================== MODAL: POLÍTICA DE PRIVACIDADE ===================== -->
+  <dialog class="privacy-dialog" id="privacy-dialog" aria-labelledby="privacy-title">
+    <div class="privacy-header">
+      <div>
+        <p class="eyebrow">MyFly</p>
+        <h2 id="privacy-title">Política de Privacidade</h2>
+      </div>
+      <button type="button" class="icon-btn" data-close-privacy aria-label="Fechar Política de Privacidade">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" focusable="false">
+          <path d="M6 6l12 12M18 6 6 18"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div class="privacy-body">
+      <p>A MyFly respeita a sua privacidade. Esta política explica como os dados informados neste formulário são tratados, em conformidade com a Lei Geral de Proteção de Dados Pessoais (LGPD — Lei nº 13.709/2018).</p>
+
+      <h3>1. Quem é a controladora dos dados</h3>
+      <p>A controladora dos dados é <span class="marker">[RAZÃO SOCIAL]</span>, inscrita no CNPJ sob o nº <span class="marker">[CNPJ]</span>, com sede em <span class="marker">[ENDEREÇO]</span>. Para assuntos relacionados à privacidade, entre em contato pelo e-mail <span class="marker">[E-MAIL DO ENCARREGADO LGPD]</span>.</p>
+
+      <h3>2. Dados coletados</h3>
+      <p>Coletamos apenas os dados fornecidos por você neste formulário: nome completo, e-mail, empresa, segmento, cargo e, opcionalmente, WhatsApp.</p>
+
+      <h3>3. Finalidade e base legal</h3>
+      <p>Os dados são utilizados para registrar e organizar a sua inscrição no Webinar MyFly e para entrar em contato sobre este evento. O tratamento é realizado com base no seu consentimento, manifestado ao marcar a caixa de concordância no formulário.</p>
+
+      <h3>4. Compartilhamento e armazenamento</h3>
+      <p>As inscrições são armazenadas em planilha hospedada no Google Workspace e acessadas apenas pela equipe autorizada da MyFly. Seus dados não são vendidos nem compartilhados para finalidades não relacionadas ao webinar. <span class="marker">[DEFINIR PRAZO DE RETENÇÃO E OUTROS OPERADORES, SE HOUVER.]</span></p>
+
+      <h3>5. Direitos do titular</h3>
+      <p>Nos termos da LGPD, você pode solicitar a confirmação do tratamento, o acesso, a correção, a eliminação ou a portabilidade dos seus dados, além de revogar o consentimento a qualquer momento. Para exercer esses direitos, entre em contato pelo e-mail <span class="marker">[E-MAIL DO ENCARREGADO LGPD]</span>.</p>
+
+      <h3>6. Cookies e tecnologias de terceiros</h3>
+      <p>Esta página não utiliza cookies próprios de rastreamento. A fonte utilizada no site é carregada do Google Fonts, o que pode envolver o registro de dados técnicos de acesso pelo Google. <span class="marker">[REVISAR CASO SEJAM ADICIONADAS FERRAMENTAS DE ANÁLISE, PUBLICIDADE OU OUTRAS TECNOLOGIAS.]</span></p>
+
+      <h3>7. Atualizações desta política</h3>
+      <p>Esta política pode ser atualizada periodicamente para refletir mudanças no evento ou na legislação aplicável. Última atualização: <span class="marker">[DATA]</span>.</p>
+    </div>
+
+    <div class="privacy-footer">
+      <button type="button" class="btn btn-secondary" data-close-privacy>Fechar</button>
+    </div>
+  </dialog>
+</body>
+</html>
