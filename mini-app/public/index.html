@@ -100,13 +100,12 @@
           <span>Planilha ao vivo</span>
           <span class="tab-badge" id="count-planilha" aria-label="Total de inscrições">0</span>
         </button>
-        <button type="button" class="tab" id="tab-nova" role="tab" aria-selected="false" aria-controls="panel-nova" data-tab="nova" tabindex="-1">
+        <button type="button" class="tab" id="tab-formulario" role="tab" aria-selected="false" aria-controls="panel-formulario" data-tab="formulario" tabindex="-1">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-            <circle cx="9" cy="8" r="3.5"></circle>
-            <path d="M3 20a6 6 0 0 1 12 0"></path>
-            <path d="M19 8v6M16 11h6"></path>
+            <rect x="4" y="3" width="16" height="18" rx="2"></rect>
+            <path d="M8 8h8M8 12h8M8 16h5"></path>
           </svg>
-          <span>Nova inscrição</span>
+          <span>Formulário</span>
         </button>
       </div>
     </nav>
@@ -154,6 +153,12 @@
             <option value="">Todas as origens</option>
             <option value="site">Site</option>
             <option value="mini_app">Mini app</option>
+          </select>
+        </div>
+        <div class="filter-field">
+          <label for="dash-origem-lead">De onde veio</label>
+          <select id="dash-origem-lead">
+            <option value="">Todas as origens</option>
           </select>
         </div>
         <div class="filter-field">
@@ -269,6 +274,19 @@
         <article class="chart-card">
           <div class="card-head">
             <div>
+              <h3>De onde vieram</h3>
+              <p class="card-sub">Até 6 origens de acesso + demais</p>
+            </div>
+          </div>
+          <div class="bar-list" id="origin-lead-chart"></div>
+          <div class="empty-state empty-state--compact" id="origin-lead-empty" hidden>
+            <p>Sem dados para mostrar.</p>
+          </div>
+        </article>
+
+        <article class="chart-card">
+          <div class="card-head">
+            <div>
               <h3>Principais cargos</h3>
               <p class="card-sub">Até 6 cargos + demais</p>
             </div>
@@ -313,6 +331,7 @@
                 <th scope="col">Segmento</th>
                 <th scope="col">WhatsApp</th>
                 <th scope="col">Origem</th>
+                <th scope="col">De onde veio</th>
               </tr>
             </thead>
             <tbody id="recent-body"></tbody>
@@ -366,6 +385,12 @@
           </select>
         </div>
         <div class="filter-field">
+          <label for="sheet-origem-lead">De onde veio</label>
+          <select id="sheet-origem-lead">
+            <option value="">Todas</option>
+          </select>
+        </div>
+        <div class="filter-field">
           <label for="sheet-sort">Ordenar por</label>
           <select id="sheet-sort">
             <option value="recent">Mais recentes primeiro</option>
@@ -395,6 +420,7 @@
               <th scope="col">Cargo</th>
               <th scope="col">WhatsApp</th>
               <th scope="col">Origem</th>
+              <th scope="col">De onde veio</th>
               <th scope="col">LGPD</th>
             </tr>
           </thead>
@@ -412,133 +438,91 @@
       </div>
     </section>
 
-    <!-- ===================== NOVA INSCRIÇÃO ===================== -->
-    <section class="tab-panel" id="panel-nova" role="tabpanel" aria-labelledby="tab-nova" data-panel="nova" hidden>
+    <!-- ===================== FORMULÁRIO ===================== -->
+    <section class="tab-panel" id="panel-formulario" role="tabpanel" aria-labelledby="tab-formulario" data-panel="formulario" hidden>
       <div class="signup-layout">
         <div class="signup-intro">
-          <p class="eyebrow">Cadastro manual</p>
-          <h2>Nova inscrição</h2>
-          <p class="panel-lead">Preencha os dados para registrar uma inscrição diretamente pelo painel. Ela entra no mesmo banco de dados do site.</p>
+          <p class="eyebrow">Página pública</p>
+          <h2>Formulário de inscrição</h2>
+          <p class="panel-lead">Abra ou compartilhe o link do formulário online. Toda inscrição enviada por ele entra na planilha e no dashboard em tempo real.</p>
 
           <div class="info-card">
             <span class="info-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                <path d="M12 3v18M3 12h18"></path>
+                <path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.5 1.5"></path>
+                <path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.5-1.5"></path>
               </svg>
             </span>
             <div>
-              <p class="info-card-title">Aparece na hora</p>
-              <p>Após o cadastro confirmado, a inscrição chega pela conexão em tempo real à planilha e ao dashboard, com a origem <strong>Mini app</strong>.</p>
+              <p class="info-card-title">Link direto para o formulário</p>
+              <p>O botão abre a página pública de inscrição do Webinar MyFly. O preenchimento continua sendo feito pelo próprio participante.</p>
             </div>
           </div>
 
           <div class="info-card">
             <span class="info-icon info-icon--soft" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                <path d="M12 3 5 6v5c0 4.4 2.9 8.2 7 10 4.1-1.8 7-5.6 7-10V6l-7-3Z"></path>
-                <path d="m9 12 2 2 4-4"></path>
+                <path d="M12 21s7-5.2 7-11a7 7 0 1 0-14 0c0 5.8 7 11 7 11Z"></path>
+                <circle cx="12" cy="10" r="2.5"></circle>
               </svg>
             </span>
             <div>
-              <p class="info-card-title">Mesmas regras do site</p>
-              <p>Os campos obrigatórios, o formato do WhatsApp, o consentimento LGPD e o bloqueio de e-mail duplicado são iguais aos da página pública.</p>
+              <p class="info-card-title">Origem de quem veio</p>
+              <p>Acrescente uma origem ao link (por exemplo, <strong>instagram</strong>, <strong>whatsapp</strong> ou <strong>indicacao</strong>) para saber de onde a pessoa veio. O campo aparece na planilha como <strong>De onde veio</strong>.</p>
             </div>
           </div>
         </div>
 
-        <div class="form-card">
-          <div class="form-success" id="form-success" role="status" aria-live="polite" tabindex="-1" hidden>
-            <span class="success-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" focusable="false">
-                <path d="m5 12.5 4.5 4.5L19 7.5"></path>
-              </svg>
-            </span>
-            <div>
-              <p class="success-title">Inscrição registrada!</p>
-              <p class="success-text" id="form-success-text">A nova inscrição já está disponível na planilha e no dashboard.</p>
-            </div>
+        <div class="form-card form-link-card">
+          <div class="form-head">
+            <p class="form-kicker">Webinar MyFly · 25/12/2026 às 12h</p>
+            <h3>Abrir formulário online</h3>
+            <p class="form-intro">Clique no link para ser redirecionado à página do formulário.</p>
           </div>
 
-          <form id="mini-form" class="signup-form" novalidate>
-            <div class="form-head">
-              <p class="form-kicker">Webinar MyFly · 25/12/2026 às 12h</p>
-              <h3>Dados do participante</h3>
-              <p class="form-intro">Os campos com <span class="req" aria-hidden="true">*</span> são obrigatórios.</p>
-            </div>
+          <div class="form-status" id="form-link-status" role="alert" hidden></div>
 
-            <div class="form-status" id="form-status" role="alert" tabindex="-1" hidden></div>
+          <a class="form-link-box" id="form-online-link" href="#" target="_blank" rel="noopener noreferrer">
+            <span class="form-link-label">Link do formulário</span>
+            <span class="form-link-url" id="form-online-url">Carregando link...</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <path d="M14 4h6v6"></path>
+              <path d="M20 4 10 14"></path>
+              <path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"></path>
+            </svg>
+          </a>
 
-            <div class="form-grid">
-              <div class="field field--full" data-field="nome">
-                <label for="m-nome">Nome completo <span class="req" aria-hidden="true">*</span></label>
-                <input type="text" id="m-nome" name="nome" autocomplete="name" maxlength="120" placeholder="Seu nome completo" required aria-required="true" aria-describedby="m-erro-nome">
-                <p class="field-error" id="m-erro-nome" hidden></p>
-              </div>
-
-              <div class="field field--full" data-field="email">
-                <label for="m-email">E-mail <span class="req" aria-hidden="true">*</span></label>
-                <input type="email" id="m-email" name="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="nome@empresa.com.br" required aria-required="true" aria-describedby="m-erro-email">
-                <p class="field-error" id="m-erro-email" hidden></p>
-              </div>
-
-              <div class="field" data-field="empresa">
-                <label for="m-empresa">Empresa <span class="req" aria-hidden="true">*</span></label>
-                <input type="text" id="m-empresa" name="empresa" autocomplete="organization" maxlength="120" placeholder="Nome da sua empresa" required aria-required="true" aria-describedby="m-erro-empresa">
-                <p class="field-error" id="m-erro-empresa" hidden></p>
-              </div>
-
-              <div class="field" data-field="segmento">
-                <label for="m-segmento">Segmento <span class="req" aria-hidden="true">*</span></label>
-                <select id="m-segmento" name="segmento" required aria-required="true" aria-describedby="m-erro-segmento">
-                  <option value="">Selecione</option>
-                  <option value="Varejo">Varejo</option>
-                  <option value="Contabilidade">Contabilidade</option>
-                  <option value="Comércio">Comércio</option>
-                  <option value="Outro">Outro</option>
-                </select>
-                <p class="field-error" id="m-erro-segmento" hidden></p>
-              </div>
-
-              <div class="field" data-field="cargo">
-                <label for="m-cargo">Cargo <span class="req" aria-hidden="true">*</span></label>
-                <input type="text" id="m-cargo" name="cargo" autocomplete="organization-title" maxlength="100" placeholder="Ex.: Proprietário(a)" required aria-required="true" aria-describedby="m-erro-cargo">
-                <p class="field-error" id="m-erro-cargo" hidden></p>
-              </div>
-
-              <div class="field" data-field="whatsapp">
-                <label for="m-whatsapp">WhatsApp <span class="optional">(opcional)</span></label>
-                <input type="tel" id="m-whatsapp" name="whatsapp" autocomplete="tel-national" inputmode="tel" maxlength="20" placeholder="(11) 91234-5678" aria-describedby="m-erro-whatsapp">
-                <p class="field-error" id="m-erro-whatsapp" hidden></p>
-              </div>
-
-              <div class="field field--full field--consent" data-field="consentimento">
-                <label class="consent-label" for="m-consentimento">
-                  <input type="checkbox" id="m-consentimento" name="consentimento" required aria-required="true" aria-describedby="m-erro-consentimento">
-                  <span>Li e concordo com a Política de Privacidade do Webinar MyFly e autorizo o tratamento dos meus dados para fins de inscrição e contato sobre este webinar.</span>
-                </label>
-                <p class="field-error" id="m-erro-consentimento" hidden></p>
-              </div>
-            </div>
-
-            <!-- Honeypot: visitantes não veem este campo. -->
-            <div class="hp-field" aria-hidden="true">
-              <label for="m-website">Não preencha este campo</label>
-              <input type="text" id="m-website" name="website" tabindex="-1" autocomplete="off">
-            </div>
-
-            <button type="submit" class="btn btn-primary submit-btn" id="mini-submit">
-              <span class="btn-spinner" aria-hidden="true"></span>
-              <span class="btn-label" id="mini-submit-label">Registrar inscrição</span>
-            </button>
-
-            <p class="form-privacy-note">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
-                <rect x="5" y="11" width="14" height="10" rx="2"></rect>
-                <path d="M8 11V8a4 4 0 0 1 8 0v3"></path>
+          <div class="form-link-actions">
+            <a class="btn btn-primary form-open-btn" id="form-open-btn" href="#" target="_blank" rel="noopener noreferrer">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <path d="M14 4h6v6"></path>
+                <path d="M20 4 10 14"></path>
+                <path d="M18 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h5"></path>
               </svg>
-              Os dados são gravados no mesmo banco de dados do site, com acesso restrito.
-            </p>
-          </form>
+              <span>Abrir formulário</span>
+            </a>
+            <button type="button" class="btn btn-ghost form-copy-btn" id="form-copy-btn">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                <rect x="9" y="9" width="11" height="11" rx="2"></rect>
+                <path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"></path>
+              </svg>
+              <span id="form-copy-label">Copiar link</span>
+            </button>
+          </div>
+
+          <div class="field form-origin-field">
+            <label for="form-origin-input">Origem deste link <span class="optional">(opcional)</span></label>
+            <input type="text" id="form-origin-input" maxlength="80" placeholder="Ex.: instagram, whatsapp, indicacao" autocomplete="off" aria-describedby="form-origin-hint" value="painel">
+            <p class="form-origin-hint" id="form-origin-hint">Vai no parâmetro <code>?origem=</code> do link e é gravada em cada inscrição feita por ele.</p>
+          </div>
+
+          <p class="form-privacy-note">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+              <rect x="5" y="11" width="14" height="10" rx="2"></rect>
+              <path d="M8 11V8a4 4 0 0 1 8 0v3"></path>
+            </svg>
+            As inscrições feitas pelo formulário entram na planilha e no dashboard em tempo real.
+          </p>
         </div>
       </div>
     </section>

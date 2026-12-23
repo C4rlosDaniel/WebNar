@@ -1,8 +1,8 @@
 /* =========================================================
    Webinar MyFly — Painel local de inscrições
    - Planilha em tempo real via SSE (Supabase Realtime no servidor)
-   - Dashboard por período, segmento, origem, cargo e empresa
-   - Formulário de nova inscrição com as mesmas regras do site
+   - Dashboard por período, segmento, origem, de onde veio, cargo e empresa
+   - Aba Formulário com o link da página pública de inscrição
    ========================================================= */
 
 (function () {
@@ -12,8 +12,8 @@
   var SEGMENTOS = ['Varejo', 'Contabilidade', 'Comércio', 'Outro'];
   var PAGE_SIZE = 25;
   var MAX_CHART_DAYS = 62;
-  var MSG_SPAM = 'Não foi possível enviar sua inscrição. Recarregue a página e tente novamente.';
-  var MSG_GENERIC_ERROR = 'Não foi possível registrar sua inscrição agora. Tente novamente em instantes.';
+  var ORIGEM_LEAD_MAX = 80;
+  var LOCAL_FORM_URL = 'http://127.0.0.1:5500/';
 
   var PANEL_CONFIG = window.MYFLY_PANEL_CONFIG && typeof window.MYFLY_PANEL_CONFIG === 'object'
     ? window.MYFLY_PANEL_CONFIG
@@ -25,6 +25,7 @@
   var FUNCTION_NAME = String(PANEL_CONFIG.functionName || 'painel-inscricoes')
     .trim()
     .replace(/^\/+/, '');
+  var FORM_URL = normalizeFormUrl(PANEL_CONFIG.formUrl || (HOSTED ? '' : LOCAL_FORM_URL));
   var HOSTED_PAGE_SIZE = 1000;
 
   var state = {
@@ -34,8 +35,8 @@
     atualizadoEm: null,
     newIds: new Set(),
     activeTab: 'dashboard',
-    dash: { period: 'all', segmento: '', origem: '', cargo: '', search: '' },
-    sheet: { search: '', segmento: '', origem: '', sort: 'recent', page: 1 }
+    dash: { period: 'all', segmento: '', origem: '', origemLead: '', cargo: '', search: '' },
+    sheet: { search: '', segmento: '', origem: '', origemLead: '', sort: 'recent', page: 1 }
   };
 
   var els = {};
@@ -212,53 +213,52 @@
     return value ? String(value) : '';
   }
 
-  function maskWhatsapp(raw) {
-    var digits = whatsappDigits(raw);
-    if ((digits.length === 12 || digits.length === 13) && digits.indexOf('55') === 0) {
-      digits = digits.slice(2);
-    }
-    digits = digits.slice(0, 11);
-    if (!digits) return '';
-    if (digits.length <= 2) return '(' + digits;
-    var ddd = digits.slice(0, 2);
-    var rest = digits.slice(2);
-    var splitAt = digits.length > 10 ? 5 : 4;
-    if (rest.length <= splitAt) return '(' + ddd + ') ' + rest;
-    return '(' + ddd + ') ' + rest.slice(0, splitAt) + '-' + rest.slice(splitAt);
-  }
-
   function origemLabel(origem) {
     if (origem === 'site') return 'Site';
     if (origem === 'mini_app') return 'Mini app';
     return origem || '—';
   }
 
-  function makeBadge(text, className) {
-    return el('span', 'badge ' + className, text);
+  function origemLeadLabel(value) {
+    var text = cleanText(value);
+    return text || '—';
   }
 
-  function makeUuid() {
-    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
-      return window.crypto.randomUUID();
+  function normalizeFormUrl(value) {
+    var raw = cleanText(value);
+    if (!raw) return '';
+    try {
+      var url = new URL(raw);
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') return '';
+      return url.toString();
+    } catch (_error) {
+      return '';
     }
-    var bytes = new Uint8Array(16);
-    if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
-      window.crypto.getRandomValues(bytes);
-    } else {
-      for (var i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+
+  function cleanOrigemLead(value) {
+    return String(value || '')
+      .replace(/[\u0000-\u001F\u007F]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, ORIGEM_LEAD_MAX);
+  }
+
+  function buildFormUrl(base, origem) {
+    if (!base) return '';
+    try {
+      var url = new URL(base);
+      var clean = cleanOrigemLead(origem);
+      if (clean) url.searchParams.set('origem', clean);
+      else url.searchParams.delete('origem');
+      return url.toString();
+    } catch (_error) {
+      return '';
     }
-    bytes[6] = (bytes[6] & 0x0f) | 0x40;
-    bytes[8] = (bytes[8] & 0x3f) | 0x80;
-    var hex = Array.prototype.map.call(bytes, function (b) {
-      return b.toString(16).padStart(2, '0');
-    }).join('');
-    return [
-      hex.slice(0, 8),
-      hex.slice(8, 12),
-      hex.slice(12, 16),
-      hex.slice(16, 20),
-      hex.slice(20)
-    ].join('-');
+  }
+
+  function makeBadge(text, className) {
+    return el('span', 'badge ' + className, text);
   }
 
   function registroHaystack(registro) {
@@ -270,7 +270,8 @@
       registro.segmento,
       registro.whatsapp,
       formatWhatsapp(registro.whatsapp),
-      origemLabel(registro.origem)
+      origemLabel(registro.origem),
+      registro.origem_lead || ''
     ].join(' '));
   }
 
@@ -481,7 +482,7 @@
     function fetchPage(from) {
       return hostedClient
         .from('inscricoes')
-        .select('id,submission_id,criado_em,nome,email,empresa,segmento,cargo,whatsapp,consentimento_lgpd,origem,evento')
+        .select('id,submission_id,criado_em,nome,email,empresa,segmento,cargo,whatsapp,consentimento_lgpd,origem,origem_lead,evento')
         .eq('evento', EVENTO)
         .order('criado_em', { ascending: true })
         .order('id', { ascending: true })
@@ -803,6 +804,7 @@
       f.period !== 'all' ||
       f.segmento ||
       f.origem ||
+      f.origemLead ||
       f.cargo ||
       cleanText(f.search)
     );
@@ -810,7 +812,7 @@
 
   function hasActiveSheetFilters() {
     var f = state.sheet;
-    return !!(cleanText(f.search) || f.segmento || f.origem);
+    return !!(cleanText(f.search) || f.segmento || f.origem || f.origemLead);
   }
 
   function inPeriod(registro, period, today) {
@@ -835,6 +837,7 @@
     return state.registros.filter(function (registro) {
       if (f.segmento && registro.segmento !== f.segmento) return false;
       if (f.origem && registro.origem !== f.origem) return false;
+      if (f.origemLead && cleanText(registro.origem_lead) !== f.origemLead) return false;
       if (f.cargo && registro.cargo !== f.cargo) return false;
       if (!matchesSearch(registro, tokens)) return false;
       return inPeriod(registro, f.period, today);
@@ -1181,6 +1184,8 @@
       );
       tr.appendChild(tdOrigem);
 
+      tr.appendChild(el('td', '', origemLeadLabel(registro.origem_lead)));
+
       body.appendChild(tr);
     });
   }
@@ -1199,6 +1204,7 @@
     if (state.dash.period !== 'all') parts.push(periodLabels[state.dash.period]);
     if (state.dash.segmento) parts.push('Segmento: ' + state.dash.segmento);
     if (state.dash.origem) parts.push('Origem: ' + origemLabel(state.dash.origem));
+    if (state.dash.origemLead) parts.push('De onde veio: ' + state.dash.origemLead);
     if (state.dash.cargo) parts.push('Cargo: ' + state.dash.cargo);
     if (cleanText(state.dash.search)) parts.push('Busca: “' + cleanText(state.dash.search) + '”');
 
@@ -1263,6 +1269,12 @@
     renderBarList(els.segmentChart, els.segmentEmpty, segmentItems, total);
 
     renderOrigin(filtered);
+    renderBarList(
+      els.originLeadChart,
+      els.originLeadEmpty,
+      aggregateTop(filtered, 'origem_lead', 6, 'Outras origens', 'Não informado'),
+      total
+    );
 
     renderBarList(
       els.cargoChart,
@@ -1290,6 +1302,7 @@
     var rows = state.registros.filter(function (registro) {
       if (f.segmento && registro.segmento !== f.segmento) return false;
       if (f.origem && registro.origem !== f.origem) return false;
+      if (f.origemLead && cleanText(registro.origem_lead) !== f.origemLead) return false;
       return matchesSearch(registro, tokens);
     });
 
@@ -1351,7 +1364,7 @@
       els.sheetEmpty.hidden = false;
       els.sheetEmptyText.textContent = state.registros.length
         ? 'Nenhuma inscrição encontrada com esses filtros. Ajuste a busca ou limpe os filtros.'
-        : 'Nenhuma inscrição ainda. Use a aba “Nova inscrição” ou envie pelo site para começar.';
+        : 'Nenhuma inscrição ainda. Compartilhe o link da aba “Formulário” ou envie pelo site para começar.';
     } else {
       els.sheetTable.hidden = false;
       els.sheetEmpty.hidden = true;
@@ -1379,6 +1392,8 @@
         makeBadge(origemLabel(registro.origem), registro.origem === 'site' ? 'badge--site' : 'badge--mini')
       );
       tr.appendChild(tdOrigem);
+
+      tr.appendChild(el('td', '', origemLeadLabel(registro.origem_lead)));
 
       var tdLgpd = document.createElement('td');
       tdLgpd.appendChild(makeBadge(registro.consentimento_lgpd ? 'Sim' : 'Não', 'badge--ok'));
@@ -1433,8 +1448,30 @@
     var cargos = Array.from(cargosMap.values()).sort(function (a, b) {
       return a.localeCompare(b, 'pt-BR', { sensitivity: 'base' });
     });
-
     state.dash.cargo = setSelectOptions(els.dashCargo, cargos, 'Todos os cargos', state.dash.cargo);
+
+    var origensLeadMap = new Map();
+    state.registros.forEach(function (registro) {
+      var origemLead = cleanText(registro.origem_lead);
+      if (!origemLead) return;
+      var key = normalizeText(origemLead);
+      if (!origensLeadMap.has(key)) origensLeadMap.set(key, origemLead);
+    });
+    var origensLead = Array.from(origensLeadMap.values()).sort(function (a, b) {
+      return a.localeCompare(b, 'pt-BR', { sensitivity: 'base' });
+    });
+    state.dash.origemLead = setSelectOptions(
+      els.dashOrigemLead,
+      origensLead,
+      'Todas as origens',
+      state.dash.origemLead
+    );
+    state.sheet.origemLead = setSelectOptions(
+      els.sheetOrigemLead,
+      origensLead,
+      'Todas',
+      state.sheet.origemLead
+    );
   }
 
   function renderAll() {
@@ -1514,7 +1551,8 @@
     });
 
     var initial = String(window.location.hash || '').replace(/^#/, '');
-    switchTab(['dashboard', 'planilha', 'nova'].indexOf(initial) !== -1 ? initial : 'dashboard', false);
+    if (initial === 'nova') initial = 'formulario';
+    switchTab(['dashboard', 'planilha', 'formulario'].indexOf(initial) !== -1 ? initial : 'dashboard', false);
   }
 
   /* ---------------------------------------------------------
@@ -1534,6 +1572,10 @@
       state.dash.origem = els.dashOrigem.value;
       renderDashboard();
     });
+    els.dashOrigemLead.addEventListener('change', function () {
+      state.dash.origemLead = els.dashOrigemLead.value;
+      renderDashboard();
+    });
     els.dashCargo.addEventListener('change', function () {
       state.dash.cargo = els.dashCargo.value;
       renderDashboard();
@@ -1543,10 +1585,11 @@
       renderDashboard();
     });
     els.dashClear.addEventListener('click', function () {
-      state.dash = { period: 'all', segmento: '', origem: '', cargo: '', search: '' };
+      state.dash = { period: 'all', segmento: '', origem: '', origemLead: '', cargo: '', search: '' };
       els.dashPeriod.value = 'all';
       els.dashSegmento.value = '';
       els.dashOrigem.value = '';
+      els.dashOrigemLead.value = '';
       els.dashCargo.value = '';
       els.dashSearch.value = '';
       renderDashboard();
@@ -1570,6 +1613,11 @@
       state.sheet.page = 1;
       renderSheet();
     });
+    els.sheetOrigemLead.addEventListener('change', function () {
+      state.sheet.origemLead = els.sheetOrigemLead.value;
+      state.sheet.page = 1;
+      renderSheet();
+    });
     els.sheetSort.addEventListener('change', function () {
       state.sheet.sort = els.sheetSort.value;
       state.sheet.page = 1;
@@ -1579,10 +1627,12 @@
       state.sheet.search = '';
       state.sheet.segmento = '';
       state.sheet.origem = '';
+      state.sheet.origemLead = '';
       state.sheet.page = 1;
       els.sheetSearch.value = '';
       els.sheetSegmento.value = '';
       els.sheetOrigem.value = '';
+      els.sheetOrigemLead.value = '';
       renderSheet();
       els.sheetSearch.focus();
     });
@@ -1621,6 +1671,7 @@
       'Cargo',
       'WhatsApp',
       'Origem',
+      'De onde veio',
       'Consentimento LGPD'
     ];
     var lines = [header.map(csvCell).join(';')];
@@ -1634,6 +1685,7 @@
         registro.cargo || '',
         registro.whatsapp ? formatWhatsapp(registro.whatsapp) : '',
         origemLabel(registro.origem),
+        registro.origem_lead || '',
         registro.consentimento_lgpd ? 'Sim' : 'Não'
       ].map(csvCell).join(';'));
     });
@@ -1840,402 +1892,105 @@
   }
 
   /* ---------------------------------------------------------
-     Formulário de nova inscrição
+     Formulário online (link)
      --------------------------------------------------------- */
 
-  function initForm() {
-    var form = $('mini-form');
-    if (!form) return;
+  function initFormLink() {
+    var linkBox = $('form-online-link');
+    var openBtn = $('form-open-btn');
+    var copyBtn = $('form-copy-btn');
+    var copyLabel = $('form-copy-label');
+    var urlLabel = $('form-online-url');
+    var originInput = $('form-origin-input');
+    var statusBox = $('form-link-status');
+    if (!linkBox || !openBtn || !copyBtn || !urlLabel) return;
 
-    var submitBtn = $('mini-submit');
-    var submitLabel = $('mini-submit-label');
-    var statusBox = $('form-status');
-    var successPanel = $('form-success');
-    var successText = $('form-success-text');
+    var copyTimer = null;
 
-    var fields = {
-      nome: form.elements.namedItem('nome'),
-      email: form.elements.namedItem('email'),
-      empresa: form.elements.namedItem('empresa'),
-      segmento: form.elements.namedItem('segmento'),
-      cargo: form.elements.namedItem('cargo'),
-      whatsapp: form.elements.namedItem('whatsapp'),
-      consentimento: form.elements.namedItem('consentimento'),
-      website: form.elements.namedItem('website')
-    };
-
-    if (!fields.nome || !fields.email || !submitBtn || !statusBox || !successPanel) return;
-
-    var FIELD_NAMES = ['nome', 'email', 'empresa', 'segmento', 'cargo', 'whatsapp', 'consentimento'];
-    var startedAt = Date.now();
-    var isSubmitting = false;
-    var submissionId = makeUuid();
-
-    var validators = {
-      nome: function (value) {
-        var v = cleanText(value);
-        if (!v) return 'Informe seu nome.';
-        if (v.length < 2) return 'Informe seu nome completo.';
-        return '';
-      },
-      email: function (value) {
-        var v = cleanText(value);
-        if (!v) return 'Informe seu e-mail.';
-        if (v.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) {
-          return 'Digite um e-mail válido, como nome@empresa.com.br.';
-        }
-        return '';
-      },
-      empresa: function (value) {
-        var v = cleanText(value);
-        if (v.length < 2) return 'Informe o nome da sua empresa.';
-        return '';
-      },
-      segmento: function (value) {
-        if (SEGMENTOS.indexOf(String(value || '')) === -1) {
-          return 'Selecione o segmento da sua empresa.';
-        }
-        return '';
-      },
-      cargo: function (value) {
-        var v = cleanText(value);
-        if (v.length < 2) return 'Informe seu cargo.';
-        return '';
-      },
-      whatsapp: function (value) {
-        var v = cleanText(value);
-        if (!v) return '';
-        var digits = whatsappDigits(v);
-        var ddd = Number(digits.slice(0, 2));
-        if ((digits.length !== 10 && digits.length !== 11) || ddd < 11 || ddd > 99) {
-          return 'Digite um WhatsApp válido com DDD, por exemplo (11) 91234-5678.';
-        }
-        return '';
-      },
-      consentimento: function (_value, input) {
-        if (!input || !input.checked) {
-          return 'É necessário aceitar a Política de Privacidade para continuar.';
-        }
-        return '';
-      }
-    };
-
-    function wrapperFor(name) {
-      return form.querySelector('[data-field="' + name + '"]');
+    function showLinkStatus(message) {
+      if (!statusBox) return;
+      statusBox.textContent = message || '';
+      statusBox.hidden = !message;
     }
 
-    function errorElFor(name) {
-      return $('m-erro-' + name);
+    function disableLink(message) {
+      linkBox.removeAttribute('href');
+      linkBox.setAttribute('aria-disabled', 'true');
+      linkBox.classList.add('is-disabled');
+      openBtn.removeAttribute('href');
+      openBtn.setAttribute('aria-disabled', 'true');
+      openBtn.classList.add('is-disabled');
+      copyBtn.disabled = true;
+      urlLabel.textContent = 'Link não configurado';
+      showLinkStatus(message);
     }
 
-    function setFieldError(name, message) {
-      var wrapper = wrapperFor(name);
-      var input = fields[name];
-      var errorEl = errorElFor(name);
-      if (!wrapper || !input || !errorEl) return;
-
-      if (message) {
-        wrapper.classList.add('has-error');
-        input.setAttribute('aria-invalid', 'true');
-        errorEl.textContent = message;
-        errorEl.hidden = false;
-      } else {
-        wrapper.classList.remove('has-error');
-        input.removeAttribute('aria-invalid');
-        errorEl.textContent = '';
-        errorEl.hidden = true;
-      }
+    if (!FORM_URL) {
+      disableLink(HOSTED
+        ? 'Link do formulário não configurado. Defina PAINEL_FORM_URL no build do painel.'
+        : 'Não foi possível carregar o endereço do formulário.');
+      return;
     }
 
-    function validateField(name) {
-      var input = fields[name];
-      var validator = validators[name];
-      if (!input || !validator) return '';
-      var message = validator(input.value, input);
-      setFieldError(name, message);
-      return message;
+    function currentUrl() {
+      return buildFormUrl(FORM_URL, originInput ? originInput.value : '');
     }
 
-    function validateAll() {
-      var firstInvalid = null;
-      FIELD_NAMES.forEach(function (name) {
-        var message = validateField(name);
-        if (message && !firstInvalid) firstInvalid = fields[name];
-      });
-      return firstInvalid;
-    }
-
-    function clearFormStatus() {
-      statusBox.textContent = '';
-      statusBox.hidden = true;
-    }
-
-    function showFormStatus(message, shouldFocus) {
-      statusBox.textContent = message;
-      statusBox.hidden = false;
-      if (shouldFocus) {
-        statusBox.focus({ preventScroll: true });
-        statusBox.scrollIntoView({
-          behavior: window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
-          block: 'center'
-        });
-      }
-    }
-
-    function setSubmitting(active) {
-      isSubmitting = active;
-      submitBtn.disabled = active;
-      submitBtn.classList.toggle('is-loading', active);
-      form.setAttribute('aria-busy', active ? 'true' : 'false');
-      if (submitLabel) submitLabel.textContent = active ? 'Registrando inscrição...' : 'Registrar inscrição';
-    }
-
-    function handleServerError(data) {
-      if (data && data.fields && typeof data.fields === 'object') {
-        var firstInvalid = null;
-        Object.keys(data.fields).forEach(function (name) {
-          if (Object.prototype.hasOwnProperty.call(fields, name) && typeof data.fields[name] === 'string') {
-            setFieldError(name, String(data.fields[name]).slice(0, 240));
-            if (!firstInvalid && fields[name]) firstInvalid = fields[name];
-          }
-        });
-        var summary = (typeof data.message === 'string' && data.message.trim())
-          ? data.message.trim()
-          : 'Revise os campos destacados e tente novamente.';
-        showFormStatus(summary, !firstInvalid);
-        if (firstInvalid) firstInvalid.focus();
+    function updateLink() {
+      var fullUrl = currentUrl();
+      if (!fullUrl) {
+        disableLink('Não foi possível montar o link do formulário. Verifique o endereço configurado.');
         return;
       }
-
-      if (data && data.code === 'DUPLICATE' && fields.email) {
-        var duplicateMessage = (typeof data.message === 'string' && data.message.trim())
-          ? data.message.trim()
-          : 'Este e-mail já está inscrito no webinar.';
-        setFieldError('email', duplicateMessage);
-        showFormStatus(duplicateMessage, false);
-        fields.email.focus();
-        return;
-      }
-
-      var message = (data && typeof data.message === 'string' && data.message.trim())
-        ? data.message.trim()
-        : 'Não foi possível registrar sua inscrição agora. Tente novamente em instantes.';
-      showFormStatus(message, true);
+      showLinkStatus('');
+      linkBox.removeAttribute('aria-disabled');
+      linkBox.classList.remove('is-disabled');
+      openBtn.removeAttribute('aria-disabled');
+      openBtn.classList.remove('is-disabled');
+      copyBtn.disabled = false;
+      linkBox.href = fullUrl;
+      openBtn.href = fullUrl;
+      urlLabel.textContent = fullUrl;
     }
 
-    function parseRegistrationResponse(response) {
-      return response.text().then(function (text) {
-        var data = null;
-        try {
-          data = text ? JSON.parse(text) : null;
-        } catch (_error) {
-          data = null;
-        }
-
-        if (!response.ok) {
-          if (data && typeof data.message === 'string') return data;
-          return {
-            ok: false,
-            code: 'HTTP_ERROR',
-            message: 'Não foi possível registrar sua inscrição agora. Tente novamente em instantes.'
-          };
-        }
-
-        if (!data || typeof data !== 'object' || Array.isArray(data)) {
-          return {
-            ok: false,
-            code: 'INVALID_RESPONSE',
-            message: 'Não foi possível confirmar sua inscrição. Tente novamente em instantes.'
-          };
-        }
-        return data;
-      });
+    if (originInput) {
+      originInput.addEventListener('input', updateLink);
     }
+    updateLink();
 
-    function sendHostedRegistration(payload) {
-      if (!hostedClient) {
-        return Promise.resolve({
-          ok: false,
-          code: 'UNAUTHENTICATED',
-          message: 'Sua sessão expirou. Entre novamente.'
-        });
-      }
-
-      return hostedClient.auth.getSession().then(function (result) {
-        var session = result && result.data ? result.data.session : null;
-        if (!session || !session.access_token) {
-          return {
-            ok: false,
-            code: 'UNAUTHENTICATED',
-            message: 'Sua sessão expirou. Entre novamente.'
-          };
-        }
-
-        var controller = new AbortController();
-        var timeoutId = window.setTimeout(function () {
-          controller.abort();
-        }, 20000);
-        var endpoint = SUPABASE_URL + '/functions/v1/' + FUNCTION_NAME;
-
-        return fetch(endpoint, {
-          method: 'POST',
-          mode: 'cors',
-          cache: 'no-store',
-          headers: {
-            'Content-Type': 'application/json',
-            'apikey': SUPABASE_KEY,
-            'Authorization': 'Bearer ' + session.access_token
-          },
-          body: JSON.stringify(payload),
-          signal: controller.signal
-        })
-          .then(parseRegistrationResponse)
-          .finally(function () {
-            window.clearTimeout(timeoutId);
-          });
-      });
-    }
-
-    function sendRegistration(payload) {
-      if (HOSTED) return sendHostedRegistration(payload);
-
-      var controller = new AbortController();
-      var timeoutId = window.setTimeout(function () {
-        controller.abort();
-      }, 20000);
-
-      return fetch('/api/inscricoes', {
-        method: 'POST',
-        cache: 'no-store',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-        signal: controller.signal
-      })
-        .then(parseRegistrationResponse)
-        .finally(function () {
-          window.clearTimeout(timeoutId);
-        });
-    }
-
-    function showSuccess(nome) {
-      var cleanName = cleanText(nome);
-      if (successText) {
-        successText.textContent = cleanName
-          ? 'Inscrição de ' + cleanName + ' registrada com sucesso. Ela já aparece na planilha e no dashboard.'
-          : 'Inscrição registrada com sucesso. Ela já aparece na planilha e no dashboard.';
-      }
-      successPanel.hidden = false;
-      successPanel.focus({ preventScroll: true });
-
-      form.reset();
-      FIELD_NAMES.forEach(function (name) {
-        setFieldError(name, '');
-      });
-      clearFormStatus();
-      startedAt = Date.now();
-      submissionId = makeUuid();
-    }
-
-    /* Máscara do WhatsApp */
-    if (fields.whatsapp) {
-      fields.whatsapp.addEventListener('input', function () {
-        var masked = maskWhatsapp(fields.whatsapp.value);
-        if (fields.whatsapp.value !== masked) fields.whatsapp.value = masked;
-        var wrapper = wrapperFor('whatsapp');
-        if (wrapper && wrapper.classList.contains('has-error')) validateField('whatsapp');
-      });
-    }
-
-    /* Validação ao sair do campo / alterar seleção */
-    FIELD_NAMES.forEach(function (name) {
-      var input = fields[name];
-      if (!input) return;
-      var wrapper = wrapperFor(name);
-      var isChoice = input.tagName === 'SELECT' || input.type === 'checkbox';
-
-      if (isChoice) {
-        input.addEventListener('change', function () {
-          validateField(name);
-        });
-      } else {
-        input.addEventListener('blur', function () {
-          validateField(name);
-        });
-        input.addEventListener('input', function () {
-          if (wrapper && wrapper.classList.contains('has-error')) validateField(name);
-        });
-      }
-    });
-
-    form.addEventListener('submit', function (event) {
-      event.preventDefault();
-      if (isSubmitting) return;
-
-      clearFormStatus();
-      successPanel.hidden = true;
-
-      var firstInvalid = validateAll();
-      if (firstInvalid) {
-        showFormStatus('Confira os campos destacados para continuar.', false);
-        firstInvalid.focus();
-        return;
-      }
-
-      if (fields.website && fields.website.value.trim() !== '') {
-        showFormStatus(MSG_SPAM, true);
-        return;
-      }
-
-      var elapsedMs = Date.now() - startedAt;
-      if (elapsedMs < 2500) {
-        showFormStatus('Aguarde um instante e tente novamente.', true);
-        return;
-      }
-
-      var payload = {
-        nome: cleanText(fields.nome.value),
-        email: cleanText(fields.email.value).toLowerCase(),
-        empresa: cleanText(fields.empresa.value),
-        segmento: String(fields.segmento.value || ''),
-        cargo: cleanText(fields.cargo.value),
-        whatsapp: fields.whatsapp ? cleanText(fields.whatsapp.value) : '',
-        consentimento: !!(fields.consentimento && fields.consentimento.checked),
-        website: fields.website ? fields.website.value : '',
-        elapsedMs: elapsedMs,
-        submissionId: submissionId
+    copyBtn.addEventListener('click', function () {
+      var fullUrl = currentUrl();
+      if (!fullUrl) return;
+      var done = function () {
+        if (copyLabel) copyLabel.textContent = 'Link copiado!';
+        if (copyTimer) window.clearTimeout(copyTimer);
+        copyTimer = window.setTimeout(function () {
+          if (copyLabel) copyLabel.textContent = 'Copiar link';
+        }, 2200);
       };
-
-      setSubmitting(true);
-
-      sendRegistration(payload)
-        .then(function (result) {
-          var confirmed = !!(
-            result &&
-            result.ok === true &&
-            typeof result.id === 'string' &&
-            result.id.trim() !== ''
-          );
-          if (confirmed) {
-            showSuccess(payload.nome);
-          } else {
-            handleServerError(result);
-          }
-        })
-        .catch(function (error) {
-          if (error && error.name === 'AbortError') {
-            showFormStatus(
-              HOSTED
-                ? 'O envio demorou mais que o esperado. Verifique sua conexão e tente novamente.'
-                : 'O envio demorou mais que o esperado. Verifique se o painel local está aberto e tente novamente.',
-              true
-            );
-          } else {
-            showFormStatus(MSG_GENERIC_ERROR, true);
-          }
-        })
-        .finally(function () {
-          setSubmitting(false);
-        });
+      var fallbackCopy = function () {
+        var area = document.createElement('textarea');
+        area.value = fullUrl;
+        area.setAttribute('readonly', '');
+        area.style.position = 'fixed';
+        area.style.left = '-9999px';
+        document.body.appendChild(area);
+        area.select();
+        var ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (_error) {
+          ok = false;
+        }
+        document.body.removeChild(area);
+        if (ok) done();
+        else showLinkStatus('Não foi possível copiar o link. Selecione o endereço acima e copie manualmente.');
+      };
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        navigator.clipboard.writeText(fullUrl).then(done).catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
     });
   }
 
@@ -2269,6 +2024,7 @@
     els.dashPeriod = byId('dash-period');
     els.dashSegmento = byId('dash-segmento');
     els.dashOrigem = byId('dash-origem');
+    els.dashOrigemLead = byId('dash-origem-lead');
     els.dashCargo = byId('dash-cargo');
     els.dashSearch = byId('dash-search');
     els.dashClear = byId('dash-clear');
@@ -2298,6 +2054,8 @@
     els.originDonut = byId('origin-donut');
     els.originDonutValue = byId('origin-donut-value');
     els.originLegend = byId('origin-legend');
+    els.originLeadChart = byId('origin-lead-chart');
+    els.originLeadEmpty = byId('origin-lead-empty');
     els.cargoChart = byId('cargo-chart');
     els.cargoEmpty = byId('cargo-empty');
     els.empresaChart = byId('empresa-chart');
@@ -2311,6 +2069,7 @@
     els.sheetSearch = byId('sheet-search');
     els.sheetSegmento = byId('sheet-segmento');
     els.sheetOrigem = byId('sheet-origem');
+    els.sheetOrigemLead = byId('sheet-origem-lead');
     els.sheetSort = byId('sheet-sort');
     els.sheetClear = byId('sheet-clear');
     els.sheetCount = byId('sheet-count');
@@ -2333,7 +2092,7 @@
     bindSheetFilters();
     els.exportCsv.addEventListener('click', exportCsv);
     els.refreshBtn.addEventListener('click', refreshData);
-    initForm();
+    initFormLink();
 
     if (HOSTED) {
       initHosted();

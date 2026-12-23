@@ -1167,7 +1167,7 @@ html.mode-hosted:not(.is-authenticated) .skip-link {
   padding: 26px 10px 18px;
 }
 
-/* ------------------------- Nova inscrição ------------------------- */
+/* ------------------------- Formulário (link público) ------------------------- */
 
 .signup-layout {
   display: grid;
@@ -1260,6 +1260,103 @@ html.mode-hosted:not(.is-authenticated) .skip-link {
   margin: 6px 0 0;
   color: var(--muted);
   font-size: 14px;
+}
+
+.form-link-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-link-box {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 18px 52px 18px 18px;
+  border: 1px solid #DCCBC4;
+  border-radius: 14px;
+  background: #FFFDFC;
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+}
+
+.form-link-box:hover {
+  border-color: var(--brand);
+  background: var(--cream-light);
+  box-shadow: 0 0 0 3px rgba(232, 80, 43, 0.1);
+}
+
+.form-link-box:focus-visible,
+.form-open-btn:focus-visible,
+.form-copy-btn:focus-visible {
+  outline: 3px solid rgba(232, 80, 43, 0.32);
+  outline-offset: 2px;
+}
+
+.form-link-box svg {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  color: var(--brand-dark);
+}
+
+.form-link-label {
+  color: var(--brand-dark);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.form-link-url {
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.form-link-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.form-open-btn {
+  flex: 1 1 220px;
+  min-height: 48px;
+  text-decoration: none;
+}
+
+.form-copy-btn {
+  min-height: 48px;
+}
+
+.form-origin-field {
+  margin-top: 20px;
+}
+
+.form-origin-hint {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.form-origin-hint code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: var(--cream);
+  color: var(--brand-dark);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.is-disabled {
+  opacity: 0.55;
+  pointer-events: none;
+  cursor: not-allowed;
 }
 
 .req {
@@ -1783,6 +1880,14 @@ html.mode-hosted:not(.is-authenticated) .skip-link {
   .form-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
+  }
+
+  .form-link-actions {
+    flex-direction: column;
+  }
+
+  .form-link-actions .btn {
+    width: 100%;
   }
 
   .field--full {

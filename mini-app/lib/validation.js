@@ -39,6 +39,12 @@ function normalizeUuid(value) {
   return null;
 }
 
+function normalizeOrigemLead(value) {
+  const cleaned = cleanText(value);
+  if (!cleaned) return '';
+  return cleaned.slice(0, 80);
+}
+
 function normalizeWhatsapp(value) {
   const raw = cleanText(value);
   if (!raw) return '';
@@ -60,6 +66,7 @@ function validateFields(input) {
   const segmento = cleanText(input.segmento);
   const cargo = cleanText(input.cargo);
   const whatsappRaw = cleanText(input.whatsapp);
+  const origemLead = normalizeOrigemLead(input.origemLead);
 
   if (nome.length < 2) errors.nome = 'Informe seu nome completo.';
   else if (nome.length > 120) errors.nome = 'Informe um nome com no máximo 120 caracteres.';
@@ -101,6 +108,7 @@ function validateFields(input) {
       cargo,
       whatsapp,
       consentimento: true,
+      origemLead,
     },
   };
 }
@@ -180,6 +188,7 @@ module.exports = {
   MENSAGENS,
   cleanText,
   normalizeUuid,
+  normalizeOrigemLead,
   normalizeWhatsapp,
   validateFields,
   validateRegistration,

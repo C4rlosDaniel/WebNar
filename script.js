@@ -28,6 +28,24 @@
   var FIELD_NAMES = ['nome', 'email', 'empresa', 'segmento', 'cargo', 'whatsapp', 'consentimento'];
   var MSG_SPAM = 'Não foi possível enviar sua inscrição. Recarregue a página e tente novamente.';
   var MSG_GENERIC_ERROR = 'Não foi possível enviar sua inscrição. Verifique sua conexão e tente novamente.';
+  var ORIGEM_LEAD_MAX = 80;
+  var ORIGEM_LEAD_STORAGE_KEY = 'myfly_origem_lead';
+  var ORIGEM_HOST_LABELS = {
+    'instagram.com': 'Instagram',
+    'l.instagram.com': 'Instagram',
+    'facebook.com': 'Facebook',
+    'l.facebook.com': 'Facebook',
+    'm.facebook.com': 'Facebook',
+    'whatsapp.com': 'WhatsApp',
+    'wa.me': 'WhatsApp',
+    'linkedin.com': 'LinkedIn',
+    'lnkd.in': 'LinkedIn',
+    'youtube.com': 'YouTube',
+    'youtu.be': 'YouTube',
+    'tiktok.com': 'TikTok',
+    'bing.com': 'Bing',
+    'duckduckgo.com': 'DuckDuckGo'
+  };
 
   var prefersReducedMotion = !!(
     window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -220,6 +238,68 @@
     return '(' + ddd + ') ' + rest.slice(0, splitAt) + '-' + rest.slice(splitAt);
   }
 
+  function cleanOrigemLead(value) {
+    return String(value || '')
+      .replace(/[\u0000-\u001F\u007F]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, ORIGEM_LEAD_MAX);
+  }
+
+  function origemFromQuery() {
+    var search = '';
+    try {
+      search = window.location.search || '';
+    } catch (_error) {
+      search = '';
+    }
+    if (!search) return '';
+    var params = new URLSearchParams(search);
+    var keys = ['origem', 'utm_source', 'ref', 'source'];
+    for (var i = 0; i < keys.length; i++) {
+      var value = cleanOrigemLead(params.get(keys[i]));
+      if (value) return value;
+    }
+    return '';
+  }
+
+  function origemFromReferrer() {
+    var referrer = '';
+    try {
+      referrer = document.referrer || '';
+    } catch (_error) {
+      referrer = '';
+    }
+    if (!referrer) return '';
+    try {
+      var url = new URL(referrer);
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') return '';
+      if (url.origin === window.location.origin) return '';
+      var host = url.hostname.toLowerCase().replace(/^www\./, '');
+      if (host === 'google.com' || host === 'google.com.br' || /^google\./.test(host)) return 'Google';
+      if (Object.prototype.hasOwnProperty.call(ORIGEM_HOST_LABELS, host)) return ORIGEM_HOST_LABELS[host];
+      return cleanOrigemLead(host);
+    } catch (_error) {
+      return '';
+    }
+  }
+
+  function resolveOrigemLead() {
+    var stored = '';
+    try {
+      stored = cleanOrigemLead(window.sessionStorage.getItem(ORIGEM_LEAD_STORAGE_KEY));
+    } catch (_error) {
+      stored = '';
+    }
+    var value = origemFromQuery() || origemFromReferrer() || stored || 'Direto';
+    try {
+      window.sessionStorage.setItem(ORIGEM_LEAD_STORAGE_KEY, value);
+    } catch (_error) {
+      // sessionStorage indisponível: segue apenas com o valor resolvido
+    }
+    return value;
+  }
+
   function initForm() {
     var form = document.getElementById('inscricao-form');
     if (!form) return;
@@ -248,6 +328,7 @@
     var startedAt = Date.now();
     var isSubmitting = false;
     var submissionId = makeId();
+    var origemLead = resolveOrigemLead();
 
     var validators = {
       nome: function (value) {
@@ -552,6 +633,7 @@
         whatsapp: fields.whatsapp ? String(fields.whatsapp.value || '').trim() : '',
         consentimento: !!(fields.consentimento && fields.consentimento.checked),
         website: fields.website ? fields.website.value : '',
+        origemLead: origemLead,
         elapsedMs: elapsedMs,
         submissionId: submissionId
       };

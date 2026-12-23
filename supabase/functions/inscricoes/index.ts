@@ -11,6 +11,7 @@ const DEFAULT_ALLOWED_ORIGINS = [
 const SEGMENTOS = ['Varejo', 'Contabilidade', 'Comércio', 'Outro'];
 const MIN_FILL_MS = 2500;
 const MAX_BODY_BYTES = 20000;
+const MAX_ORIGEM_LEAD = 80;
 const SPAM_MESSAGE = 'Não foi possível enviar sua inscrição. Recarregue a página e tente novamente.';
 const GENERIC_ERROR_MESSAGE = 'Não foi possível registrar sua inscrição agora. Tente novamente em instantes.';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -63,6 +64,12 @@ function normalizeUuid(value: unknown): string | null {
     return `${raw.slice(0, 8)}-${raw.slice(8, 12)}-${raw.slice(12, 16)}-${raw.slice(16, 20)}-${raw.slice(20)}`;
   }
   return null;
+}
+
+function normalizeOrigemLead(value: unknown): string | null {
+  const cleaned = cleanText(value);
+  if (!cleaned) return null;
+  return cleaned.slice(0, MAX_ORIGEM_LEAD);
 }
 
 function serviceKey(): string {
@@ -255,6 +262,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
         p_whatsapp: cleanText(body.whatsapp),
         p_consentimento: body.consentimento === true,
         p_origem: 'site',
+        p_origem_lead: normalizeOrigemLead(body.origemLead),
       }),
       signal: AbortSignal.timeout(10000),
     });

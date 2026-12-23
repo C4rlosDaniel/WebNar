@@ -9,6 +9,7 @@
  *   PAINEL_SUPABASE_URL
  *   PAINEL_SUPABASE_PUBLISHABLE_KEY
  *   PAINEL_FUNCTION_NAME (padrão: painel-inscricoes)
+ *   PAINEL_FORM_URL (URL pública da landing page com o formulário)
  */
 
 const fs = require('node:fs');
@@ -53,6 +54,7 @@ function build() {
     .trim()
     .replace(/^\/+/, '');
   const evento = String(process.env.PAINEL_EVENTO || DEFAULT_EVENTO).trim();
+  const formUrl = String(process.env.PAINEL_FORM_URL || '').trim();
 
   if (!/^https:\/\/[^\s/]+/.test(supabaseUrl)) {
     fail('PAINEL_SUPABASE_URL precisa ser uma URL HTTPS do Supabase.');
@@ -77,6 +79,20 @@ function build() {
   }
   if (!functionName) fail('PAINEL_FUNCTION_NAME está vazio.');
   if (!evento) fail('PAINEL_EVENTO está vazio.');
+  if (formUrl) {
+    let parsedFormUrl = null;
+    try {
+      parsedFormUrl = new URL(formUrl);
+    } catch (_error) {
+      parsedFormUrl = null;
+    }
+    if (
+      !parsedFormUrl ||
+      (parsedFormUrl.protocol !== 'https:' && parsedFormUrl.protocol !== 'http:')
+    ) {
+      fail('PAINEL_FORM_URL precisa ser uma URL HTTP(S) completa da landing page.');
+    }
+  }
 
   if (!fs.existsSync(SUPABASE_UMD)) {
     fail('supabase.js (UMD) não encontrado. Rode npm install em mini-app/.');
@@ -105,6 +121,7 @@ function build() {
     supabasePublishableKey: publishableKey,
     functionName,
     evento,
+    formUrl,
   };
   const configJs = [
     '(function () {',
@@ -116,6 +133,11 @@ function build() {
   ].join('\n');
   fs.writeFileSync(path.join(OUT_DIR, 'config.js'), configJs, 'utf8');
 
+  if (!formUrl) {
+    console.warn(
+      'Aviso: PAINEL_FORM_URL não definido; a aba Formulário ficará sem link até o build com a URL pública da landing.',
+    );
+  }
   console.log('Painel publicado pronto em hosted-dist/ (modo hospedado, Supabase: ' + supabaseUrl + ').');
 }
 

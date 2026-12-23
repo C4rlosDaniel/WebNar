@@ -119,6 +119,20 @@ test('mapeia respostas do RPC para os status HTTP corretos', () => {
   assert.equal(mapRpcResult(null).status, 502);
 });
 
+test('origemLead é opcional, saneada e limitada a 80 caracteres', () => {
+  const comOrigem = validateRegistration(makeBody({ origemLead: '  Instagram \n Stories  ' }));
+  assert.equal(comOrigem.ok, true);
+  assert.equal(comOrigem.data.origemLead, 'Instagram Stories');
+
+  const longa = validateRegistration(makeBody({ origemLead: 'x'.repeat(120) }));
+  assert.equal(longa.ok, true);
+  assert.equal(longa.data.origemLead.length, 80);
+
+  const vazia = validateRegistration(makeBody({ origemLead: '   ' }));
+  assert.equal(vazia.ok, true);
+  assert.equal(vazia.data.origemLead, '');
+});
+
 test('rejeita campos acima dos limites', () => {
   const { errors } = validateFields({
     ...makeBody(),
