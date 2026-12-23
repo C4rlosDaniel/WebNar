@@ -28,6 +28,63 @@
   );
 
   /* ---------------------------------------------------------
+     Tela de abertura
+     --------------------------------------------------------- */
+  function initIntro() {
+    var screen = document.getElementById('intro-screen');
+    if (!screen) return;
+
+    if (prefersReducedMotion) {
+      if (screen.parentNode) screen.parentNode.removeChild(screen);
+      return;
+    }
+
+    var root = document.documentElement;
+    var finished = false;
+    var skipped = false;
+    var fallbackId = null;
+
+    root.classList.add('intro-lock');
+
+    function onKey(event) {
+      if (event.key === 'Escape') skip();
+    }
+
+    function cleanup() {
+      document.removeEventListener('keydown', onKey);
+      screen.removeEventListener('click', skip);
+      screen.removeEventListener('animationend', onAnimationEnd);
+      window.clearTimeout(fallbackId);
+      root.classList.remove('intro-lock');
+      if (screen.parentNode) screen.parentNode.removeChild(screen);
+    }
+
+    function finish() {
+      if (finished) return;
+      finished = true;
+      cleanup();
+    }
+
+    function onAnimationEnd(event) {
+      if (event.target === screen && event.animationName === 'introOut') {
+        finish();
+      }
+    }
+
+    function skip() {
+      if (finished || skipped) return;
+      skipped = true;
+      screen.classList.add('is-leaving');
+      window.setTimeout(finish, 340);
+    }
+
+    screen.addEventListener('click', skip);
+    screen.addEventListener('animationend', onAnimationEnd);
+    document.addEventListener('keydown', onKey);
+    fallbackId = window.setTimeout(finish, 2200);
+  }
+
+  /* ---------------------------------------------------------
      Contagem regressiva
      --------------------------------------------------------- */
   function initCountdown() {
@@ -663,6 +720,7 @@
   }
 
   function init() {
+    initIntro();
     initCountdown();
     initForm();
     initPrivacyDialog();

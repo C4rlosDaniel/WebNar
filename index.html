@@ -15,9 +15,17 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
+  <noscript><style>.intro-screen { display: none !important; }</style></noscript>
   <script src="script.js" defer></script>
 </head>
 <body>
+  <!-- Tela de abertura: a logo cresce no centro e some em fade para revelar o site. -->
+  <div class="intro-screen" id="intro-screen" aria-hidden="true">
+    <div class="intro-mark">
+      <img class="intro-logo" src="assets/logo-myfly.png" alt="" width="225" height="225">
+    </div>
+  </div>
+
   <a class="skip-link" href="#inscricao">Ir para o formulário de inscrição</a>
 
   <div class="scroll-progress" aria-hidden="true"><span id="scroll-progress-bar"></span></div>
