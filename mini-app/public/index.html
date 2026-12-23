@@ -124,7 +124,7 @@
         <div>
           <p class="eyebrow">Visão geral</p>
           <h2>Dashboard de inscrições</h2>
-          <p class="panel-lead">Acompanhe o volume de inscrições e o perfil de quem se cadastrou pelo site e pelo mini app.</p>
+          <p class="panel-lead">Acompanhe o volume de inscrições e o perfil de quem se cadastrou pelo formulário online do webinar.</p>
         </div>
       </div>
 
@@ -146,14 +146,6 @@
             <option value="Contabilidade">Contabilidade</option>
             <option value="Comércio">Comércio</option>
             <option value="Outro">Outro</option>
-          </select>
-        </div>
-        <div class="filter-field">
-          <label for="dash-origem">Origem</label>
-          <select id="dash-origem">
-            <option value="">Todas as origens</option>
-            <option value="site">Site</option>
-            <option value="mini_app">Mini app</option>
           </select>
         </div>
         <div class="filter-field">
@@ -208,11 +200,6 @@
           <p class="kpi-value" id="kpi-whatsapp">0%</p>
           <p class="kpi-note" id="kpi-whatsapp-note">0 de 0 inscrições</p>
         </article>
-        <article class="kpi">
-          <p class="kpi-label">Pelo site</p>
-          <p class="kpi-value" id="kpi-site">0%</p>
-          <p class="kpi-note" id="kpi-site-note">0 de 0 inscrições</p>
-        </article>
       </div>
 
       <div class="charts-grid">
@@ -253,27 +240,6 @@
           </div>
           <div class="bar-list" id="segment-chart"></div>
           <div class="empty-state empty-state--compact" id="segment-empty" hidden>
-            <p>Sem dados para mostrar.</p>
-          </div>
-        </article>
-
-        <article class="chart-card">
-          <div class="card-head">
-            <div>
-              <h3>Origem das inscrições</h3>
-              <p class="card-sub">Site oficial x cadastros do mini app</p>
-            </div>
-          </div>
-          <div class="origin-layout" id="origin-chart">
-            <div class="origin-donut" id="origin-donut" role="img" aria-label="Origem das inscrições">
-              <div class="origin-donut-center">
-                <span class="origin-donut-value" id="origin-donut-value">0</span>
-                <span class="origin-donut-label">inscrições</span>
-              </div>
-            </div>
-            <div class="origin-legend" id="origin-legend"></div>
-          </div>
-          <div class="empty-state empty-state--compact" id="origin-empty" hidden>
             <p>Sem dados para mostrar.</p>
           </div>
         </article>
@@ -350,7 +316,6 @@
                 <th scope="col">Empresa</th>
                 <th scope="col">Segmento</th>
                 <th scope="col">WhatsApp</th>
-                <th scope="col">Origem</th>
                 <th scope="col">De onde veio</th>
                 <th scope="col">Como nos conheceu</th>
               </tr>
@@ -409,14 +374,6 @@
           </select>
         </div>
         <div class="filter-field">
-          <label for="sheet-origem">Origem</label>
-          <select id="sheet-origem">
-            <option value="">Todas</option>
-            <option value="site">Site</option>
-            <option value="mini_app">Mini app</option>
-          </select>
-        </div>
-        <div class="filter-field">
           <label for="sheet-origem-lead">De onde veio</label>
           <select id="sheet-origem-lead">
             <option value="">Todas</option>
@@ -457,7 +414,6 @@
               <th scope="col">Segmento</th>
               <th scope="col">Cargo</th>
               <th scope="col">WhatsApp</th>
-              <th scope="col">Origem</th>
               <th scope="col">De onde veio</th>
               <th scope="col">Como nos conheceu</th>
               <th scope="col">LGPD</th>

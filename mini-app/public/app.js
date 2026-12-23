@@ -1,7 +1,7 @@
 /* =========================================================
    Webinar MyFly — Painel local de inscrições
    - Planilha em tempo real via SSE (Supabase Realtime no servidor)
-   - Dashboard por período, segmento, origem, de onde veio, como nos conheceu, cargo e empresa
+   - Dashboard por período, segmento, de onde veio, como nos conheceu, cargo e empresa
    - Aba Formulário com o link da página pública de inscrição
    ========================================================= */
 
@@ -35,8 +35,8 @@
     atualizadoEm: null,
     newIds: new Set(),
     activeTab: 'dashboard',
-    dash: { period: 'all', segmento: '', origem: '', origemLead: '', origemInformada: '', cargo: '', search: '' },
-    sheet: { search: '', segmento: '', origem: '', origemLead: '', origemInformada: '', sort: 'recent', page: 1 }
+    dash: { period: 'all', segmento: '', origemLead: '', origemInformada: '', cargo: '', search: '' },
+    sheet: { search: '', segmento: '', origemLead: '', origemInformada: '', sort: 'recent', page: 1 }
   };
 
   var els = {};
@@ -213,12 +213,6 @@
     return value ? String(value) : '';
   }
 
-  function origemLabel(origem) {
-    if (origem === 'site') return 'Site';
-    if (origem === 'mini_app') return 'Mini app';
-    return origem || '—';
-  }
-
   function origemLeadLabel(value) {
     var text = cleanText(value);
     return text || '—';
@@ -275,7 +269,6 @@
       registro.segmento,
       registro.whatsapp,
       formatWhatsapp(registro.whatsapp),
-      origemLabel(registro.origem),
       registro.origem_lead || '',
       registro.origem_informada || ''
     ].join(' '));
@@ -809,7 +802,6 @@
     return !!(
       f.period !== 'all' ||
       f.segmento ||
-      f.origem ||
       f.origemLead ||
       f.origemInformada ||
       f.cargo ||
@@ -819,7 +811,7 @@
 
   function hasActiveSheetFilters() {
     var f = state.sheet;
-    return !!(cleanText(f.search) || f.segmento || f.origem || f.origemLead || f.origemInformada);
+    return !!(cleanText(f.search) || f.segmento || f.origemLead || f.origemInformada);
   }
 
   function inPeriod(registro, period, today) {
@@ -843,7 +835,6 @@
     var tokens = searchTokens(f.search);
     return state.registros.filter(function (registro) {
       if (f.segmento && registro.segmento !== f.segmento) return false;
-      if (f.origem && registro.origem !== f.origem) return false;
       if (f.origemLead && cleanText(registro.origem_lead) !== f.origemLead) return false;
       if (f.origemInformada && cleanText(registro.origem_informada) !== f.origemInformada) return false;
       if (f.cargo && registro.cargo !== f.cargo) return false;
@@ -1098,61 +1089,6 @@
     container.appendChild(plot);
   }
 
-  function renderOrigin(filtered) {
-    var total = filtered.length;
-    clear(els.originLegend);
-
-    if (!total) {
-      els.originChart.hidden = true;
-      els.originEmpty.hidden = false;
-      return;
-    }
-    els.originChart.hidden = false;
-    els.originEmpty.hidden = true;
-
-    var site = 0;
-    var mini = 0;
-    filtered.forEach(function (registro) {
-      if (registro.origem === 'site') site += 1;
-      else if (registro.origem === 'mini_app') mini += 1;
-    });
-
-    var siteRaw = (site / total) * 100;
-    var sitePct = Math.round(siteRaw);
-    var miniPct = 100 - sitePct;
-    var siteLabel = siteRaw.toFixed(2) + '%';
-
-    els.originDonutValue.textContent = formatNumber(total);
-    if (site === total) {
-      els.originDonut.style.background = 'conic-gradient(#E8502B 0% 100%)';
-    } else if (site === 0) {
-      els.originDonut.style.background = 'conic-gradient(#3A3B3D 0% 100%)';
-    } else {
-      els.originDonut.style.background =
-        'conic-gradient(#E8502B 0% ' + siteLabel + ', #3A3B3D ' + siteLabel + ' 100%)';
-    }
-    els.originDonut.setAttribute(
-      'aria-label',
-      'Origem das inscrições: ' + formatNumber(site) + ' pelo site (' + sitePct + '%) e ' +
-        formatNumber(mini) + ' pelo mini app (' + miniPct + '%).'
-    );
-
-    [
-      { name: 'Site', value: site, pct: sitePct, dotClass: '' },
-      { name: 'Mini app', value: mini, pct: miniPct, dotClass: 'legend-dot--mini' }
-    ].forEach(function (item) {
-      var row = el('div', 'legend-row');
-      var dot = el('span', 'legend-dot ' + item.dotClass);
-      dot.setAttribute('aria-hidden', 'true');
-      row.appendChild(dot);
-      row.appendChild(el('span', 'legend-name', item.name));
-      var value = el('span', 'legend-value', formatNumber(item.value));
-      value.appendChild(el('span', '', item.pct + '%'));
-      row.appendChild(value);
-      els.originLegend.appendChild(row);
-    });
-  }
-
   function renderRecent(filtered) {
     var body = els.recentBody;
     var emptyEl = els.recentEmpty;
@@ -1185,13 +1121,6 @@
       tr.appendChild(tdSegmento);
 
       tr.appendChild(el('td', 'cell-nowrap', registro.whatsapp ? formatWhatsapp(registro.whatsapp) : '—'));
-
-      var tdOrigem = document.createElement('td');
-      tdOrigem.appendChild(
-        makeBadge(origemLabel(registro.origem), registro.origem === 'site' ? 'badge--site' : 'badge--mini')
-      );
-      tr.appendChild(tdOrigem);
-
       tr.appendChild(el('td', '', origemLeadLabel(registro.origem_lead)));
       tr.appendChild(el('td', '', origemInformadaLabel(registro.origem_informada)));
 
@@ -1212,7 +1141,6 @@
     };
     if (state.dash.period !== 'all') parts.push(periodLabels[state.dash.period]);
     if (state.dash.segmento) parts.push('Segmento: ' + state.dash.segmento);
-    if (state.dash.origem) parts.push('Origem: ' + origemLabel(state.dash.origem));
     if (state.dash.origemLead) parts.push('De onde veio: ' + state.dash.origemLead);
     if (state.dash.origemInformada) parts.push('Como nos conheceu: ' + state.dash.origemInformada);
     if (state.dash.cargo) parts.push('Cargo: ' + state.dash.cargo);
@@ -1232,7 +1160,6 @@
     var hoje = 0;
     var semana = 0;
     var comWhats = 0;
-    var doSite = 0;
     var empresas = new Set();
 
     filtered.forEach(function (registro) {
@@ -1240,13 +1167,11 @@
       if (key === today) hoje += 1;
       if (key >= weekStart && key <= today) semana += 1;
       if (registro.whatsapp) comWhats += 1;
-      if (registro.origem === 'site') doSite += 1;
       var empresaKey = normalizeText(registro.empresa);
       if (empresaKey) empresas.add(empresaKey);
     });
 
     var whatsPct = total ? Math.round((comWhats / total) * 100) : 0;
-    var sitePct = total ? Math.round((doSite / total) * 100) : 0;
 
     els.kpiTotal.textContent = formatNumber(total);
     els.kpiTotalNote.textContent = hasActiveDashFilters() ? 'no recorte filtrado' : 'todas as inscrições';
@@ -1255,9 +1180,6 @@
     els.kpiEmpresas.textContent = formatNumber(empresas.size);
     els.kpiWhatsapp.textContent = whatsPct + '%';
     els.kpiWhatsappNote.textContent = formatNumber(comWhats) + ' de ' + formatNumber(total) +
-      ' ' + plural(total, 'inscrição', 'inscrições');
-    els.kpiSite.textContent = sitePct + '%';
-    els.kpiSiteNote.textContent = formatNumber(doSite) + ' de ' + formatNumber(total) +
       ' ' + plural(total, 'inscrição', 'inscrições');
 
     els.dashFilterSummary.textContent = buildDashSummary(filtered, all.length, today);
@@ -1278,7 +1200,6 @@
     });
     renderBarList(els.segmentChart, els.segmentEmpty, segmentItems, total);
 
-    renderOrigin(filtered);
     renderBarList(
       els.originLeadChart,
       els.originLeadEmpty,
@@ -1318,7 +1239,6 @@
     var tokens = searchTokens(f.search);
     var rows = state.registros.filter(function (registro) {
       if (f.segmento && registro.segmento !== f.segmento) return false;
-      if (f.origem && registro.origem !== f.origem) return false;
       if (f.origemLead && cleanText(registro.origem_lead) !== f.origemLead) return false;
       if (f.origemInformada && cleanText(registro.origem_informada) !== f.origemInformada) return false;
       return matchesSearch(registro, tokens);
@@ -1383,7 +1303,7 @@
       els.sheetEmpty.hidden = false;
       els.sheetEmptyText.textContent = state.registros.length
         ? 'Nenhuma inscrição encontrada com esses filtros. Ajuste a busca ou limpe os filtros.'
-        : 'Nenhuma inscrição ainda. Compartilhe o link da aba “Formulário” ou envie pelo site para começar.';
+        : 'Nenhuma inscrição ainda. Compartilhe o link da aba “Formulário” para começar.';
     } else {
       els.sheetTable.hidden = false;
       els.sheetEmpty.hidden = true;
@@ -1405,13 +1325,6 @@
 
       tr.appendChild(el('td', '', registro.cargo || '—'));
       tr.appendChild(el('td', 'cell-nowrap', registro.whatsapp ? formatWhatsapp(registro.whatsapp) : '—'));
-
-      var tdOrigem = document.createElement('td');
-      tdOrigem.appendChild(
-        makeBadge(origemLabel(registro.origem), registro.origem === 'site' ? 'badge--site' : 'badge--mini')
-      );
-      tr.appendChild(tdOrigem);
-
       tr.appendChild(el('td', '', origemLeadLabel(registro.origem_lead)));
       tr.appendChild(el('td', '', origemInformadaLabel(registro.origem_informada)));
 
@@ -1611,10 +1524,6 @@
       state.dash.segmento = els.dashSegmento.value;
       renderDashboard();
     });
-    els.dashOrigem.addEventListener('change', function () {
-      state.dash.origem = els.dashOrigem.value;
-      renderDashboard();
-    });
     els.dashOrigemLead.addEventListener('change', function () {
       state.dash.origemLead = els.dashOrigemLead.value;
       renderDashboard();
@@ -1632,10 +1541,9 @@
       renderDashboard();
     });
     els.dashClear.addEventListener('click', function () {
-      state.dash = { period: 'all', segmento: '', origem: '', origemLead: '', origemInformada: '', cargo: '', search: '' };
+      state.dash = { period: 'all', segmento: '', origemLead: '', origemInformada: '', cargo: '', search: '' };
       els.dashPeriod.value = 'all';
       els.dashSegmento.value = '';
-      els.dashOrigem.value = '';
       els.dashOrigemLead.value = '';
       els.dashOrigemInformada.value = '';
       els.dashCargo.value = '';
@@ -1653,11 +1561,6 @@
     });
     els.sheetSegmento.addEventListener('change', function () {
       state.sheet.segmento = els.sheetSegmento.value;
-      state.sheet.page = 1;
-      renderSheet();
-    });
-    els.sheetOrigem.addEventListener('change', function () {
-      state.sheet.origem = els.sheetOrigem.value;
       state.sheet.page = 1;
       renderSheet();
     });
@@ -1679,13 +1582,11 @@
     els.sheetClear.addEventListener('click', function () {
       state.sheet.search = '';
       state.sheet.segmento = '';
-      state.sheet.origem = '';
       state.sheet.origemLead = '';
       state.sheet.origemInformada = '';
       state.sheet.page = 1;
       els.sheetSearch.value = '';
       els.sheetSegmento.value = '';
-      els.sheetOrigem.value = '';
       els.sheetOrigemLead.value = '';
       els.sheetOrigemInformada.value = '';
       renderSheet();
@@ -1724,7 +1625,6 @@
     'Segmento',
     'Cargo',
     'WhatsApp',
-    'Origem',
     'De onde veio',
     'Como nos conheceu',
     'Consentimento LGPD'
@@ -1740,7 +1640,6 @@
         registro.segmento || '',
         registro.cargo || '',
         registro.whatsapp ? formatWhatsapp(registro.whatsapp) : '',
-        origemLabel(registro.origem),
         registro.origem_lead || '',
         registro.origem_informada || '',
         registro.consentimento_lgpd ? 'Sim' : 'Não'
@@ -2113,7 +2012,6 @@
 
     els.dashPeriod = byId('dash-period');
     els.dashSegmento = byId('dash-segmento');
-    els.dashOrigem = byId('dash-origem');
     els.dashOrigemLead = byId('dash-origem-lead');
     els.dashOrigemInformada = byId('dash-origem-informada');
     els.dashCargo = byId('dash-cargo');
@@ -2128,8 +2026,6 @@
     els.kpiEmpresas = byId('kpi-empresas');
     els.kpiWhatsapp = byId('kpi-whatsapp');
     els.kpiWhatsappNote = byId('kpi-whatsapp-note');
-    els.kpiSite = byId('kpi-site');
-    els.kpiSiteNote = byId('kpi-site-note');
 
     els.timelineChart = byId('timeline-chart');
     els.timelineEmpty = byId('timeline-empty');
@@ -2140,11 +2036,6 @@
     els.hourTotalChip = byId('hour-total-chip');
     els.segmentChart = byId('segment-chart');
     els.segmentEmpty = byId('segment-empty');
-    els.originChart = byId('origin-chart');
-    els.originEmpty = byId('origin-empty');
-    els.originDonut = byId('origin-donut');
-    els.originDonutValue = byId('origin-donut-value');
-    els.originLegend = byId('origin-legend');
     els.originLeadChart = byId('origin-lead-chart');
     els.originLeadEmpty = byId('origin-lead-empty');
     els.origemInformadaChart = byId('origem-informada-chart');
@@ -2161,7 +2052,6 @@
 
     els.sheetSearch = byId('sheet-search');
     els.sheetSegmento = byId('sheet-segmento');
-    els.sheetOrigem = byId('sheet-origem');
     els.sheetOrigemLead = byId('sheet-origem-lead');
     els.sheetOrigemInformada = byId('sheet-origem-informada');
     els.sheetSort = byId('sheet-sort');

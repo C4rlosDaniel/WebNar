@@ -656,7 +656,7 @@ html.mode-hosted:not(.is-authenticated) .skip-link {
 
 .kpi-grid {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 14px;
 }
 
@@ -915,95 +915,6 @@ html.mode-hosted:not(.is-authenticated) .skip-link {
   transition: width 0.35s ease;
 }
 
-.origin-layout {
-  display: flex;
-  align-items: center;
-  gap: 26px;
-  padding: 4px 0 2px;
-}
-
-.origin-donut {
-  display: grid;
-  place-items: center;
-  width: 152px;
-  height: 152px;
-  flex: none;
-  border-radius: 50%;
-  background: conic-gradient(var(--brand) 0 0%, #E9E1DD 0 100%);
-}
-
-.origin-donut-center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 104px;
-  height: 104px;
-  border-radius: 50%;
-  background: var(--white);
-  box-shadow: 0 3px 12px rgba(58, 59, 61, 0.08);
-}
-
-.origin-donut-value {
-  color: var(--text);
-  font-size: 28px;
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.05;
-}
-
-.origin-donut-label {
-  margin-top: 3px;
-  color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 600;
-}
-
-.origin-legend {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-
-.legend-row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 9px;
-  font-size: 14px;
-}
-
-.legend-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--brand);
-}
-
-.legend-dot--mini {
-  background: var(--text);
-}
-
-.legend-name {
-  color: var(--text-soft);
-  font-weight: 600;
-}
-
-.legend-value {
-  color: var(--text);
-  font-weight: 800;
-  white-space: nowrap;
-}
-
-.legend-value span {
-  margin-left: 4px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-}
-
 /* ------------------------- Tabelas ------------------------- */
 
 .recent-card {
@@ -1101,16 +1012,6 @@ html.mode-hosted:not(.is-authenticated) .skip-link {
 .badge--segmento {
   background: var(--cream);
   color: #9B3113;
-}
-
-.badge--site {
-  background: var(--brand-soft);
-  color: #A93315;
-}
-
-.badge--mini {
-  background: #EFEFEF;
-  color: #303133;
 }
 
 .badge--ok {
@@ -1839,6 +1740,10 @@ html.mode-hosted:not(.is-authenticated) .skip-link {
     gap: 10px;
   }
 
+  .kpi:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
   .kpi {
     padding: 15px 14px 13px;
     border-radius: 15px;
@@ -1867,15 +1772,6 @@ html.mode-hosted:not(.is-authenticated) .skip-link {
 
   .timeline-axis span {
     font-size: 10px;
-  }
-
-  .origin-layout {
-    flex-wrap: wrap;
-    gap: 18px;
-  }
-
-  .origin-legend {
-    min-width: 180px;
   }
 
   .form-card {
