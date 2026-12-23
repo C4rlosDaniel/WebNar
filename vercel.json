@@ -3,6 +3,26 @@
   "framework": null,
   "buildCommand": "node tools/stage-site.js",
   "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/w", "destination": "/index.html" },
+    { "source": "/whatsapp", "destination": "/index.html" },
+    { "source": "/zap", "destination": "/index.html" },
+    { "source": "/i", "destination": "/index.html" },
+    { "source": "/instagram", "destination": "/index.html" },
+    { "source": "/in", "destination": "/index.html" },
+    { "source": "/l", "destination": "/index.html" },
+    { "source": "/linkedin", "destination": "/index.html" },
+    { "source": "/f", "destination": "/index.html" },
+    { "source": "/facebook", "destination": "/index.html" },
+    { "source": "/y", "destination": "/index.html" },
+    { "source": "/youtube", "destination": "/index.html" },
+    { "source": "/g", "destination": "/index.html" },
+    { "source": "/google", "destination": "/index.html" },
+    { "source": "/r", "destination": "/index.html" },
+    { "source": "/indicacao", "destination": "/index.html" },
+    { "source": "/p", "destination": "/index.html" },
+    { "source": "/painel", "destination": "/index.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",

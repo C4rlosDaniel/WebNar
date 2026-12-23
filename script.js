@@ -40,6 +40,29 @@
   var MSG_GENERIC_ERROR = 'Não foi possível enviar sua inscrição. Verifique sua conexão e tente novamente.';
   var ORIGEM_LEAD_MAX = 80;
   var ORIGEM_LEAD_STORAGE_KEY = 'myfly_origem_lead';
+  // Links curtos servidos pela Vercel (rewrites em vercel.json): o caminho
+  // amigável é lido aqui e vira a origem automática do lead.
+  var ORIGEM_PATH_ALIASES = {
+    '/w': 'whatsapp',
+    '/whatsapp': 'whatsapp',
+    '/zap': 'whatsapp',
+    '/i': 'instagram',
+    '/instagram': 'instagram',
+    '/in': 'linkedin',
+    '/l': 'linkedin',
+    '/linkedin': 'linkedin',
+    '/f': 'facebook',
+    '/facebook': 'facebook',
+    '/y': 'youtube',
+    '/youtube': 'youtube',
+    '/g': 'google',
+    '/google': 'google',
+    '/r': 'indicacao',
+    '/indicacao': 'indicacao',
+    '/p': 'painel',
+    '/painel': 'painel'
+  };
+  var ORIGEM_QUERY_KEYS = ['origem', 'utm_source', 'ref', 'source'];
   var ORIGEM_HOST_LABELS = {
     'instagram.com': 'Instagram',
     'l.instagram.com': 'Instagram',
@@ -265,12 +288,47 @@
     }
     if (!search) return '';
     var params = new URLSearchParams(search);
-    var keys = ['origem', 'utm_source', 'ref', 'source'];
-    for (var i = 0; i < keys.length; i++) {
-      var value = cleanOrigemLead(params.get(keys[i]));
+    for (var i = 0; i < ORIGEM_QUERY_KEYS.length; i++) {
+      var value = cleanOrigemLead(params.get(ORIGEM_QUERY_KEYS[i]));
       if (value) return value;
     }
     return '';
+  }
+
+  function origemFromPath() {
+    var pathname = '';
+    try {
+      pathname = String(window.location.pathname || '').toLowerCase();
+    } catch (_error) {
+      pathname = '';
+    }
+    if (!pathname) return '';
+    if (pathname.length > 1) pathname = pathname.replace(/\/+$/, '');
+    if (Object.prototype.hasOwnProperty.call(ORIGEM_PATH_ALIASES, pathname)) {
+      return ORIGEM_PATH_ALIASES[pathname];
+    }
+    return '';
+  }
+
+  // Remove os parâmetros de rastreamento da barra de endereço depois de
+  // capturá-los, sem perder outros parâmetros nem o caminho curto (/w etc.).
+  function cleanTrackingUrl() {
+    try {
+      if (!window.history || typeof window.history.replaceState !== 'function') return;
+      var url = new URL(window.location.href);
+      var changed = false;
+      for (var i = 0; i < ORIGEM_QUERY_KEYS.length; i++) {
+        if (url.searchParams.has(ORIGEM_QUERY_KEYS[i])) {
+          url.searchParams.delete(ORIGEM_QUERY_KEYS[i]);
+          changed = true;
+        }
+      }
+      if (changed) {
+        window.history.replaceState(null, '', url.pathname + url.search + url.hash);
+      }
+    } catch (_error) {
+      // histórico indisponível: mantém a URL original
+    }
   }
 
   function origemFromReferrer() {
@@ -301,12 +359,13 @@
     } catch (_error) {
       stored = '';
     }
-    var value = origemFromQuery() || origemFromReferrer() || stored || 'Direto';
+    var value = origemFromQuery() || origemFromPath() || origemFromReferrer() || stored || 'Direto';
     try {
       window.sessionStorage.setItem(ORIGEM_LEAD_STORAGE_KEY, value);
     } catch (_error) {
       // sessionStorage indisponível: segue apenas com o valor resolvido
     }
+    cleanTrackingUrl();
     return value;
   }
 

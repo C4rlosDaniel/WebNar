@@ -243,11 +243,42 @@
       .slice(0, ORIGEM_LEAD_MAX);
   }
 
+  var SHORT_FORM_PATHS = {
+    whatsapp: 'w',
+    zap: 'w',
+    instagram: 'i',
+    insta: 'i',
+    linkedin: 'in',
+    facebook: 'f',
+    youtube: 'y',
+    google: 'g',
+    indicacao: 'r',
+    'indicacao de alguem': 'r',
+    painel: 'p'
+  };
+
+  function normalizeOriginKey(value) {
+    var text = cleanOrigemLead(value).toLowerCase();
+    try {
+      text = text.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    } catch (_error) {
+      // navegador sem normalize: mantém o texto original em minúsculas
+    }
+    return text.replace(/\s+/g, ' ');
+  }
+
   function buildFormUrl(base, origem) {
     if (!base) return '';
     try {
       var url = new URL(base);
       var clean = cleanOrigemLead(origem);
+      var shortPath = SHORT_FORM_PATHS[normalizeOriginKey(clean)];
+      if (shortPath) {
+        url.pathname = '/' + shortPath;
+        url.search = '';
+        url.hash = '';
+        return url.toString();
+      }
       if (clean) url.searchParams.set('origem', clean);
       else url.searchParams.delete('origem');
       return url.toString();
