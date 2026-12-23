@@ -1,0 +1,17 @@
+{
+  "name": "myfly-painel-inscricoes",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Painel local de inscrições do Webinar MyFly integrado ao Supabase em tempo real.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1"
+  }
+}

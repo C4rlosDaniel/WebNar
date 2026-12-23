@@ -1,0 +1,4 @@
+project_id = "WebNar"
+
+[functions.inscricoes]
+verify_jwt = false

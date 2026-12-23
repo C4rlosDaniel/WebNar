@@ -10,8 +10,14 @@
   'use strict';
 
   var CONFIG = {
-    // Cole aqui a URL do Web App do Google Apps Script (termina com /exec).
-    // Também é possível informar a URL no atributo data-endpoint do <form>.
+    // Supabase público: a chave publishable pode ficar no front-end; a gravação
+    // acontece pela Edge Function "inscricoes", que valida e usa a chave secreta
+    // somente no servidor.
+    supabaseUrl: 'https://yudokjlfsgodovcmxexo.supabase.co',
+    supabasePublishableKey: 'sb_publishable_eCVGiltHlmG7ohOxeKwHLg_fnPvNXgj',
+    functionName: 'inscricoes',
+    // Opcional: URL completa do endpoint (ou atributo data-endpoint no <form>)
+    // para testes locais. Quando vazio, usa a Edge Function acima.
     endpoint: '',
     minFillMs: 2500,
     requestTimeoutMs: 20000,
@@ -171,10 +177,11 @@
      Formulário de inscrição
      --------------------------------------------------------- */
   function makeId() {
+    var bytes;
     if (window.crypto && typeof window.crypto.randomUUID === 'function') {
       return window.crypto.randomUUID();
     }
-    var bytes = new Uint8Array(16);
+    bytes = new Uint8Array(16);
     if (window.crypto && typeof window.crypto.getRandomValues === 'function') {
       window.crypto.getRandomValues(bytes);
     } else {
@@ -182,9 +189,19 @@
         bytes[i] = Math.floor(Math.random() * 256);
       }
     }
-    return Array.prototype.map.call(bytes, function (b) {
+    // UUID v4 também no navegador sem randomUUID.
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    var hex = Array.prototype.map.call(bytes, function (b) {
       return b.toString(16).padStart(2, '0');
     }).join('');
+    return [
+      hex.slice(0, 8),
+      hex.slice(8, 12),
+      hex.slice(12, 16),
+      hex.slice(16, 20),
+      hex.slice(20)
+    ].join('-');
   }
 
   function maskWhatsapp(raw) {
@@ -393,18 +410,33 @@
       showFormStatus(message, true);
     }
 
+    function resolveEndpoint() {
+      var override = String(form.getAttribute('data-endpoint') || '').trim();
+      if (override) return override;
+      if (CONFIG.endpoint) return String(CONFIG.endpoint).trim();
+      var base = String(CONFIG.supabaseUrl || '').replace(/\/+$/, '');
+      var fn = String(CONFIG.functionName || '').replace(/^\/+/, '');
+      return base && fn ? base + '/functions/v1/' + fn : '';
+    }
+
     function sendRegistration(endpoint, payload) {
       var controller = new AbortController();
       var timeoutId = window.setTimeout(function () {
         controller.abort();
       }, CONFIG.requestTimeoutMs);
 
+      // text/plain evita preflight desnecessário; o corpo continua sendo JSON.
+      var headers = { 'Content-Type': 'text/plain;charset=utf-8' };
+      if (CONFIG.supabasePublishableKey) {
+        headers.apikey = CONFIG.supabasePublishableKey;
+      }
+
       return fetch(endpoint, {
         method: 'POST',
         mode: 'cors',
         redirect: 'follow',
         cache: 'no-store',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        headers: headers,
         body: JSON.stringify(payload),
         signal: controller.signal
       }).then(function (response) {
@@ -502,11 +534,11 @@
         return;
       }
 
-      var endpoint = String(form.getAttribute('data-endpoint') || CONFIG.endpoint || '').trim();
+      var endpoint = resolveEndpoint();
       if (!endpoint) {
         showFormStatus('As inscrições ainda não estão disponíveis. Tente novamente mais tarde.', true);
         if (window.console && console.warn) {
-          console.warn('Webinar MyFly: configure CONFIG.endpoint em script.js com a URL do Web App do Apps Script.');
+          console.warn('Webinar MyFly: configure supabaseUrl, supabasePublishableKey e functionName em script.js.');
         }
         return;
       }

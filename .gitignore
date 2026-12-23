@@ -1,0 +1,17 @@
+# Credenciais locais (nunca commitar)
+Acessos.txt
+.env
+.env.*
+!.env.example
+*.key
+*.secret
+
+# Dependências e artefatos locais
+node_modules/
+dist/
+.DS_Store
+Thumbs.db
+.netlify/
+.vercel/
+supabase/.temp/
+supabase/.branches/

@@ -1,5 +1,6 @@
 [build]
-  publish = "."
+  command = "node tools/stage-site.js"
+  publish = "dist"
 
 [[headers]]
   for = "/*"
