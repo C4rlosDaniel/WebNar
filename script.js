@@ -3,6 +3,7 @@
    - Contagem regressiva para 25/12/2026, 12h (America/Sao_Paulo)
    - Validação e envio do formulário de inscrição
    - Modal da Política de Privacidade e rolagem da chamada final
+   - Movimento: barra de progresso, revelações ao rolar e pulso dos segundos
    ========================================================= */
 
 (function () {
@@ -44,6 +45,7 @@
     };
     var target = new Date(CONFIG.eventStart).getTime();
     var timerId = null;
+    var previousSeconds = null;
 
     function pad(value) {
       return String(value).padStart(2, '0');
@@ -76,7 +78,25 @@
       if (els.days) els.days.textContent = pad(days);
       if (els.hours) els.hours.textContent = pad(hours);
       if (els.minutes) els.minutes.textContent = pad(minutes);
-      if (els.seconds) els.seconds.textContent = pad(seconds);
+      if (els.seconds) {
+        els.seconds.textContent = pad(seconds);
+        if (
+          previousSeconds !== null &&
+          previousSeconds !== seconds &&
+          !prefersReducedMotion &&
+          typeof els.seconds.animate === 'function'
+        ) {
+          els.seconds.animate(
+            [
+              { transform: 'scale(1)' },
+              { transform: 'scale(1.16)' },
+              { transform: 'scale(1)' }
+            ],
+            { duration: 360, easing: 'cubic-bezier(0.34, 1.56, 0.64, 1)' }
+          );
+        }
+        previousSeconds = seconds;
+      }
     }
 
     if (!Number.isFinite(target)) {
@@ -558,11 +578,97 @@
     });
   }
 
+  /* ---------------------------------------------------------
+     Movimento: barra de progresso e revelação ao rolar
+     --------------------------------------------------------- */
+  function initScrollProgress() {
+    var bar = document.getElementById('scroll-progress-bar');
+    if (!bar) return;
+
+    var ticking = false;
+
+    function update() {
+      ticking = false;
+      var doc = document.documentElement;
+      var max = doc.scrollHeight - window.innerHeight;
+      var progress = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+      bar.style.transform = 'scaleX(' + progress.toFixed(4) + ')';
+    }
+
+    function requestUpdate() {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(update);
+    }
+
+    window.addEventListener('scroll', requestUpdate, { passive: true });
+    window.addEventListener('resize', requestUpdate);
+    update();
+  }
+
+  function initReveal() {
+    var items = Array.prototype.slice.call(document.querySelectorAll('[data-reveal]'));
+    if (!items.length) return;
+
+    if (
+      prefersReducedMotion ||
+      typeof IntersectionObserver !== 'function' ||
+      !Element.prototype.animate
+    ) {
+      return;
+    }
+
+    // Agrupa itens irmãos para aplicar um pequeno escalonamento na entrada.
+    var groups = new Map();
+    items.forEach(function (el) {
+      var parent = el.parentElement || document.body;
+      var siblings = groups.get(parent);
+      if (!siblings) {
+        siblings = [];
+        groups.set(parent, siblings);
+      }
+      siblings.push(el);
+    });
+
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        var el = entry.target;
+        observer.unobserve(el);
+        var siblings = groups.get(el.parentElement || document.body) || [el];
+        var index = Math.max(0, siblings.indexOf(el));
+        var delay = Math.min(index, 4) * 90;
+
+        el.animate(
+          [
+            { opacity: 0, transform: 'translate3d(0, 26px, 0)' },
+            { opacity: 1, transform: 'translate3d(0, 0, 0)' }
+          ],
+          {
+            duration: 650,
+            delay: delay,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            fill: 'backwards'
+          }
+        );
+      });
+    }, {
+      threshold: 0.12,
+      rootMargin: '0px 0px -6% 0px'
+    });
+
+    items.forEach(function (el) {
+      observer.observe(el);
+    });
+  }
+
   function init() {
     initCountdown();
     initForm();
     initPrivacyDialog();
     initScrollToForm();
+    initScrollProgress();
+    initReveal();
   }
 
   if (document.readyState === 'loading') {
