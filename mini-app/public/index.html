@@ -4,21 +4,52 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Painel de Inscrições | Webinar MyFly</title>
-  <meta name="description" content="Painel local de inscrições do Webinar MyFly com planilha em tempo real e dashboard.">
+  <meta name="description" content="Painel de inscrições do Webinar MyFly com planilha em tempo real e dashboard.">
   <meta name="theme-color" content="#E8502B">
   <link rel="icon" type="image/png" href="/assets/logo-myfly.png">
   <link rel="stylesheet" href="/styles.css">
+  <script src="/config.js"></script>
+  <script src="/vendor/supabase.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+
+  <!-- Tela de login: exibida apenas no modo hospedado (Supabase Auth). -->
+  <section class="login-screen" id="login-screen" aria-labelledby="login-title" hidden>
+    <div class="login-card">
+      <img class="login-logo" src="/assets/logo-myfly.png" alt="MyFly — Para o seu negócio decolar" width="225" height="225">
+      <p class="login-kicker">MyFly · Painel de inscrições</p>
+      <h1 id="login-title">Acesso restrito</h1>
+      <p class="login-lead">Entre com seu e-mail e senha para acompanhar as inscrições do Webinar MyFly.</p>
+
+      <div class="form-status" id="login-status" role="alert" tabindex="-1" hidden></div>
+
+      <form id="login-form" class="login-form" novalidate>
+        <div class="field">
+          <label for="login-email">E-mail</label>
+          <input type="email" id="login-email" name="email" autocomplete="username" inputmode="email" maxlength="254" placeholder="seu@email.com.br" required aria-required="true">
+        </div>
+        <div class="field">
+          <label for="login-password">Senha</label>
+          <input type="password" id="login-password" name="password" autocomplete="current-password" maxlength="128" placeholder="Sua senha" required aria-required="true">
+        </div>
+        <button type="submit" class="btn btn-primary submit-btn login-submit" id="login-submit">
+          <span class="btn-spinner" aria-hidden="true"></span>
+          <span class="btn-label" id="login-submit-label">Entrar</span>
+        </button>
+      </form>
+
+      <p class="login-note">Acesso exclusivo para a equipe autorizada da MyFly.</p>
+    </div>
+  </section>
 
   <header class="app-header">
     <div class="container header-inner">
       <div class="brand">
         <img class="brand-logo" src="/assets/logo-myfly.png" alt="MyFly — Para o seu negócio decolar" width="225" height="225">
         <div class="brand-text">
-          <p class="brand-kicker">MyFly · Painel local</p>
+          <p class="brand-kicker">MyFly · Painel de inscrições</p>
           <h1>Inscrições do Webinar</h1>
           <p class="brand-sub">25/12/2026 às 12h · horário de Brasília</p>
         </div>
@@ -37,6 +68,15 @@
             <path d="M20 20v-4h-4"></path>
           </svg>
           <span id="refresh-label">Atualizar</span>
+        </button>
+        <span class="user-chip" id="user-email" hidden></span>
+        <button type="button" class="btn btn-ghost btn-logout" id="logout-btn" title="Sair do painel" hidden>
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="M10 17l5-5-5-5"></path>
+            <path d="M15 12H3"></path>
+            <path d="M15 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4"></path>
+          </svg>
+          <span>Sair</span>
         </button>
       </div>
     </div>
@@ -378,7 +418,7 @@
         <div class="signup-intro">
           <p class="eyebrow">Cadastro manual</p>
           <h2>Nova inscrição</h2>
-          <p class="panel-lead">Preencha os dados para registrar uma inscrição diretamente pelo painel local. Ela entra no mesmo banco de dados do site.</p>
+          <p class="panel-lead">Preencha os dados para registrar uma inscrição diretamente pelo painel. Ela entra no mesmo banco de dados do site.</p>
 
           <div class="info-card">
             <span class="info-icon" aria-hidden="true">
@@ -506,7 +546,7 @@
 
   <footer class="app-footer">
     <div class="container footer-inner">
-      <p>MyFly · Painel local de inscrições do Webinar · Dados via Supabase</p>
+      <p>MyFly · Painel de inscrições do Webinar · Dados via Supabase</p>
       <p class="footer-update">Última atualização: <span id="footer-updated">—</span></p>
     </div>
   </footer>

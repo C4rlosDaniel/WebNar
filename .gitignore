@@ -9,6 +9,7 @@ Acessos.txt
 # Dependências e artefatos locais
 node_modules/
 dist/
+mini-app/hosted-dist/
 .DS_Store
 Thumbs.db
 .netlify/

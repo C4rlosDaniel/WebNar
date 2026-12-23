@@ -1,0 +1,8 @@
+# Projeto da Vercel para o painel: diretório raiz = mini-app.
+# Segredos locais nunca sobem para o build.
+.env
+.env.*
+node_modules/
+hosted-dist/
+test/
+.vercel/

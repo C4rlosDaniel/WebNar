@@ -1,0 +1,12 @@
+# O projeto da Vercel para a landing page usa a raiz do repositório.
+# Estes arquivos nunca devem ir para o build público do site.
+mini-app/
+supabase/
+Acessos.txt
+README.md
+.env
+.env.*
+dist/
+node_modules/
+supabase/.temp/
+netlify.toml

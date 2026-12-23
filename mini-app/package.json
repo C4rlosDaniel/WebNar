@@ -6,6 +6,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
+    "build:hosted": "node tools/build-hosted.js",
+    "admin:create": "node scripts/create-admin.js",
     "test": "node --test test/*.test.js"
   },
   "engines": {

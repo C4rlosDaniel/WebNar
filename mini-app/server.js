@@ -15,6 +15,7 @@ const {
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
 const ASSETS_DIR = path.resolve(ROOT, '..', 'assets');
+const VENDOR_DIR = path.join(ROOT, 'node_modules', '@supabase', 'supabase-js', 'dist', 'umd');
 const ENV_FILE = path.join(ROOT, '.env');
 
 function loadEnvFile(file) {
@@ -500,6 +501,9 @@ function resolveStaticFile(pathname) {
   if (pathname.startsWith('/assets/')) {
     baseDir = ASSETS_DIR;
     relative = pathname.slice('/assets/'.length);
+  } else if (pathname.startsWith('/vendor/')) {
+    baseDir = VENDOR_DIR;
+    relative = pathname.slice('/vendor/'.length);
   } else {
     relative = pathname.replace(/^\/+/, '');
   }

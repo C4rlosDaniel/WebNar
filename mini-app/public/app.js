@@ -15,6 +15,18 @@
   var MSG_SPAM = 'Não foi possível enviar sua inscrição. Recarregue a página e tente novamente.';
   var MSG_GENERIC_ERROR = 'Não foi possível registrar sua inscrição agora. Tente novamente em instantes.';
 
+  var PANEL_CONFIG = window.MYFLY_PANEL_CONFIG && typeof window.MYFLY_PANEL_CONFIG === 'object'
+    ? window.MYFLY_PANEL_CONFIG
+    : { mode: 'local' };
+  var HOSTED = PANEL_CONFIG.mode === 'hosted';
+  var EVENTO = String(PANEL_CONFIG.evento || 'webinar-myfly-2026-12-25');
+  var SUPABASE_URL = String(PANEL_CONFIG.supabaseUrl || '').trim().replace(/\/+$/, '');
+  var SUPABASE_KEY = String(PANEL_CONFIG.supabasePublishableKey || '').trim();
+  var FUNCTION_NAME = String(PANEL_CONFIG.functionName || 'painel-inscricoes')
+    .trim()
+    .replace(/^\/+/, '');
+  var HOSTED_PAGE_SIZE = 1000;
+
   var state = {
     registros: [],
     loaded: false,
@@ -31,6 +43,17 @@
   var eventSource = null;
   var pollTimer = null;
   var refreshing = false;
+
+  /* Modo hospedado (Supabase Auth + RLS + Realtime no navegador) */
+  var hostedClient = null;
+  var hostedChannel = null;
+  var hostedChannelSubscribed = false;
+  var hostedFallbackTimer = null;
+  var hostedSnapshotInFlight = false;
+  var hostedUserId = null;
+  var hostedAuthInFlight = null;
+  var loginBusy = false;
+  var loginNoticePending = '';
 
   /* Formatação e utilitários */
 
@@ -344,6 +367,430 @@
         els.loadingText.textContent = 'Não foi possível carregar as inscrições. Tentando novamente...';
       }
     }
+  }
+
+  /* ---------------------------------------------------------
+     Modo hospedado: Supabase Auth + RLS + Realtime no navegador
+     --------------------------------------------------------- */
+
+  function isHostedAuthError(error) {
+    if (!error) return false;
+    if (error.status === 401 || error.code === 'PGRST301') return true;
+    return /jwt|not authorized|unauthorized/i.test(String(error.message || ''));
+  }
+
+  function setLoginStatus(message, focus) {
+    if (!els.loginStatus) return;
+    if (!message) {
+      els.loginStatus.textContent = '';
+      els.loginStatus.hidden = true;
+      return;
+    }
+    els.loginStatus.textContent = message;
+    els.loginStatus.hidden = false;
+    if (focus) els.loginStatus.focus({ preventScroll: true });
+  }
+
+  function setLoginBusy(active) {
+    loginBusy = active;
+    if (els.loginSubmit) {
+      els.loginSubmit.disabled = active;
+      els.loginSubmit.classList.toggle('is-loading', active);
+    }
+    if (els.loginSubmitLabel) {
+      els.loginSubmitLabel.textContent = active ? 'Entrando...' : 'Entrar';
+    }
+    if (els.loginForm) els.loginForm.setAttribute('aria-busy', active ? 'true' : 'false');
+  }
+
+  function showLoginScreen(message) {
+    document.documentElement.classList.remove('is-authenticated');
+    if (els.loginScreen) els.loginScreen.hidden = false;
+    if (els.userEmail) {
+      els.userEmail.textContent = '';
+      els.userEmail.hidden = true;
+    }
+    if (els.logoutBtn) els.logoutBtn.hidden = true;
+    if (els.loadingBanner) els.loadingBanner.hidden = true;
+    setLoginStatus(message || '', !!message);
+  }
+
+  function enterPanel(session) {
+    document.documentElement.classList.add('is-authenticated');
+    if (els.loginScreen) els.loginScreen.hidden = true;
+    if (els.loginPassword) els.loginPassword.value = '';
+    if (els.userEmail) {
+      var email = session && session.user && session.user.email ? String(session.user.email) : '';
+      els.userEmail.textContent = email;
+      els.userEmail.title = email;
+      els.userEmail.hidden = !email;
+    }
+    if (els.logoutBtn) els.logoutBtn.hidden = false;
+    setLoginStatus('');
+  }
+
+  function resetHostedState() {
+    sortedTimersClear();
+    state.registros = [];
+    state.loaded = false;
+    state.status = 'connecting';
+    state.atualizadoEm = null;
+    state.newIds.clear();
+    if (els.footerUpdated) els.footerUpdated.textContent = '—';
+    setStatus('connecting');
+    hideLoading();
+    renderAll();
+  }
+
+  function sortedTimersClear() {
+    newRowTimers.forEach(function (timerId) {
+      window.clearTimeout(timerId);
+    });
+    newRowTimers.clear();
+  }
+
+  function teardownHostedData() {
+    if (hostedFallbackTimer) {
+      window.clearInterval(hostedFallbackTimer);
+      hostedFallbackTimer = null;
+    }
+    if (hostedChannel && hostedClient) {
+      var channel = hostedChannel;
+      hostedChannel = null;
+      hostedChannelSubscribed = false;
+      try {
+        hostedClient.removeChannel(channel);
+      } catch (_error) {
+        // canal já encerrado
+      }
+    }
+    hostedSnapshotInFlight = false;
+    resetHostedState();
+  }
+
+  function verifyHostedAdmin() {
+    return hostedClient.rpc('is_painel_admin').then(function (result) {
+      if (result && result.error) throw result.error;
+      return !!result && result.data === true;
+    });
+  }
+
+  function fetchHostedRows() {
+    var rows = [];
+
+    function fetchPage(from) {
+      return hostedClient
+        .from('inscricoes')
+        .select('id,submission_id,criado_em,nome,email,empresa,segmento,cargo,whatsapp,consentimento_lgpd,origem,evento')
+        .eq('evento', EVENTO)
+        .order('criado_em', { ascending: true })
+        .order('id', { ascending: true })
+        .range(from, from + HOSTED_PAGE_SIZE - 1)
+        .then(function (result) {
+          if (result && result.error) throw result.error;
+          var data = result && Array.isArray(result.data) ? result.data : [];
+          rows.push.apply(rows, data);
+          if (data.length < HOSTED_PAGE_SIZE) return rows;
+          return fetchPage(from + HOSTED_PAGE_SIZE);
+        });
+    }
+
+    return fetchPage(0);
+  }
+
+  function loadHostedSnapshot(reason) {
+    if (!hostedClient || !hostedUserId) return Promise.resolve();
+    if (hostedSnapshotInFlight) return Promise.resolve();
+    hostedSnapshotInFlight = true;
+
+    return fetchHostedRows()
+      .then(function (rows) {
+        if (!hostedUserId) return;
+        state.registros = rows.slice();
+        sortRegistros();
+        state.loaded = true;
+        state.atualizadoEm = new Date().toISOString();
+        if (els.footerUpdated) {
+          els.footerUpdated.textContent = formatDateTime(state.atualizadoEm, true);
+        }
+        if (reason === 'subscribed') {
+          setStatus('online');
+        } else if (reason === 'initial' && hostedChannelSubscribed) {
+          setStatus('online');
+        } else if (reason === 'manual' && hostedChannelSubscribed) {
+          setStatus('online');
+        }
+        hideLoading();
+        renderAll();
+      })
+      .catch(function (error) {
+        if (isHostedAuthError(error) && hostedClient) {
+          loginNoticePending = 'Sua sessão expirou. Entre novamente.';
+          hostedClient.auth.signOut().catch(function () {
+            handleHostedSignedOut();
+          });
+        } else {
+          setStatus(state.loaded ? 'reconnecting' : 'offline');
+          showLoadingError();
+        }
+        throw error;
+      })
+      .finally(function () {
+        hostedSnapshotInFlight = false;
+      });
+  }
+
+  function handleHostedRealtime(tipo, row) {
+    if (!row || typeof row !== 'object') return;
+    if (tipo === 'DELETE') {
+      if (!row.id) return;
+      if (row.evento && row.evento !== EVENTO) return;
+      handleChange({ tipo: 'DELETE', id: row.id });
+      return;
+    }
+    if (row.evento !== EVENTO) return;
+    handleChange({ tipo: tipo === 'UPDATE' ? 'UPDATE' : 'INSERT', registro: row });
+  }
+
+  function ensureHostedFallback() {
+    if (hostedFallbackTimer) return;
+    hostedFallbackTimer = window.setInterval(function () {
+      if (!hostedClient || !hostedUserId) return;
+      if (state.status !== 'online') {
+        loadHostedSnapshot('fallback').catch(function () {});
+      }
+    }, 10000);
+  }
+
+  function startHostedRealtime() {
+    if (!hostedClient || hostedChannel) return;
+    try {
+      hostedChannel = hostedClient
+        .channel('painel-inscricoes-' + EVENTO)
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'inscricoes' },
+          function (payload) {
+            handleHostedRealtime('INSERT', payload && payload.new);
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'inscricoes' },
+          function (payload) {
+            handleHostedRealtime('UPDATE', payload && payload.new);
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: 'DELETE', schema: 'public', table: 'inscricoes' },
+          function (payload) {
+            handleHostedRealtime('DELETE', payload && payload.old);
+          }
+        )
+        .subscribe(function (status) {
+          if (status === 'SUBSCRIBED') {
+            hostedChannelSubscribed = true;
+            setStatus('online');
+            loadHostedSnapshot('subscribed').catch(function () {});
+          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
+            hostedChannelSubscribed = false;
+            setStatus('reconnecting');
+            showLoadingError();
+          }
+        });
+    } catch (_error) {
+      hostedChannelSubscribed = false;
+      setStatus('reconnecting');
+      showLoadingError();
+    }
+  }
+
+  function startHostedData() {
+    if (!hostedClient) return;
+    if (!hostedChannel) {
+      setStatus('connecting');
+      loadHostedSnapshot('initial').catch(function () {});
+      startHostedRealtime();
+    }
+    ensureHostedFallback();
+  }
+
+  function handleHostedSignedOut() {
+    hostedUserId = null;
+    hostedAuthInFlight = null;
+    teardownHostedData();
+    showLoginScreen(loginNoticePending);
+    loginNoticePending = '';
+    if (els.loginPassword) els.loginPassword.value = '';
+  }
+
+  function handleHostedSession(session) {
+    if (!hostedClient) return;
+    if (!session || !session.user || !session.user.id) {
+      showLoginScreen('');
+      return;
+    }
+
+    var userId = session.user.id;
+    if (hostedUserId === userId && hostedChannel) {
+      enterPanel(session);
+      return;
+    }
+    if (hostedAuthInFlight === userId) return;
+
+    hostedAuthInFlight = userId;
+    verifyHostedAdmin()
+      .then(function (isAdmin) {
+        if (hostedAuthInFlight !== userId) return;
+        if (!isAdmin) {
+          loginNoticePending = 'Seu usuário não tem acesso ao painel.';
+          return hostedClient.auth.signOut().catch(function () {
+            handleHostedSignedOut();
+          });
+        }
+        hostedUserId = userId;
+        enterPanel(session);
+        startHostedData();
+      })
+      .catch(function (error) {
+        if (hostedAuthInFlight !== userId) return;
+        if (isHostedAuthError(error)) {
+          loginNoticePending = 'Sua sessão expirou. Entre novamente.';
+          hostedClient.auth.signOut().catch(function () {
+            handleHostedSignedOut();
+          });
+        } else {
+          showLoginScreen('Não foi possível validar seu acesso agora. Tente novamente.');
+        }
+      })
+      .finally(function () {
+        if (hostedAuthInFlight === userId) hostedAuthInFlight = null;
+      });
+  }
+
+  function handleHostedLogout() {
+    if (!hostedClient) return;
+    loginNoticePending = '';
+    if (els.logoutBtn) els.logoutBtn.disabled = true;
+    hostedClient.auth
+      .signOut()
+      .catch(function () {
+        handleHostedSignedOut();
+      })
+      .finally(function () {
+        if (els.logoutBtn) els.logoutBtn.disabled = false;
+      });
+  }
+
+  function bindHostedLoginForm() {
+    var form = $('login-form');
+    if (!form || form.getAttribute('data-bound') === 'true') return;
+    form.setAttribute('data-bound', 'true');
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      if (loginBusy || !hostedClient) return;
+
+      var email = cleanText(els.loginEmail ? els.loginEmail.value : '').toLowerCase();
+      var password = els.loginPassword ? els.loginPassword.value : '';
+
+      if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+        setLoginStatus('Digite um e-mail válido.', true);
+        if (els.loginEmail) els.loginEmail.focus();
+        return;
+      }
+      if (!password) {
+        setLoginStatus('Digite sua senha.', true);
+        if (els.loginPassword) els.loginPassword.focus();
+        return;
+      }
+
+      setLoginStatus('');
+      setLoginBusy(true);
+      hostedClient.auth
+        .signInWithPassword({ email: email, password: password })
+        .then(function (result) {
+          if (result && result.error) {
+            var invalid = /invalid/i.test(String(result.error.message || '')) ||
+              String(result.error.code || '') === 'invalid_credentials';
+            var rateLimited = result.error.status === 429;
+            setLoginStatus(
+              invalid
+                ? 'E-mail ou senha inválidos.'
+                : rateLimited
+                  ? 'Muitas tentativas de acesso. Aguarde alguns minutos e tente novamente.'
+                  : 'Não foi possível entrar agora. Tente novamente.',
+              true
+            );
+            return;
+          }
+          var session = result && result.data ? result.data.session : null;
+          if (!session) {
+            setLoginStatus('Não foi possível entrar agora. Tente novamente.', true);
+            return;
+          }
+          handleHostedSession(session);
+        })
+        .catch(function () {
+          setLoginStatus('Não foi possível entrar agora. Verifique sua conexão e tente novamente.', true);
+        })
+        .finally(function () {
+          setLoginBusy(false);
+        });
+    });
+  }
+
+  function initHosted() {
+    if (!HOSTED) return;
+    if (!SUPABASE_URL || !SUPABASE_KEY || !FUNCTION_NAME) {
+      showLoginScreen('Configuração do painel incompleta. Avise a equipe responsável.');
+      return;
+    }
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+      showLoginScreen('Não foi possível carregar a autenticação do painel. Recarregue a página.');
+      return;
+    }
+
+    try {
+      hostedClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: false
+        },
+        realtime: { params: { eventsPerSecond: 10 } }
+      });
+    } catch (_error) {
+      showLoginScreen('Não foi possível iniciar a autenticação do painel. Recarregue a página.');
+      return;
+    }
+
+    bindHostedLoginForm();
+    if (els.logoutBtn) els.logoutBtn.addEventListener('click', handleHostedLogout);
+
+    hostedClient.auth.onAuthStateChange(function (event, session) {
+      if (event === 'SIGNED_OUT') {
+        window.setTimeout(handleHostedSignedOut, 0);
+      } else if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED') {
+        if (session) {
+          window.setTimeout(function () {
+            handleHostedSession(session);
+          }, 0);
+        }
+      }
+    });
+
+    hostedClient.auth
+      .getSession()
+      .then(function (result) {
+        var session = result && result.data ? result.data.session : null;
+        if (session) handleHostedSession(session);
+        else showLoginScreen('');
+      })
+      .catch(function () {
+        showLoginScreen('Não foi possível verificar sua sessão agora. Recarregue a página.');
+      });
   }
 
   /* ---------------------------------------------------------
@@ -1362,21 +1809,27 @@
     els.refreshBtn.classList.add('is-loading');
     els.refreshLabel.textContent = 'Atualizando...';
 
-    fetch('/api/sync', { method: 'POST', headers: { 'Accept': 'application/json' } })
-      .then(function (response) {
-        return response.json().then(function (payload) {
-          if (!response.ok || !payload || !payload.ok) throw new Error('sync');
-          return payload;
+    var request;
+    if (HOSTED) {
+      request = loadHostedSnapshot('manual');
+    } else {
+      request = fetch('/api/sync', { method: 'POST', headers: { 'Accept': 'application/json' } })
+        .then(function (response) {
+          return response.json().then(function (payload) {
+            if (!response.ok || !payload || !payload.ok) throw new Error('sync');
+            return payload;
+          });
         });
-      })
+    }
+
+    request
       .then(function () {
         showToast('Inscrições atualizadas com o banco de dados.', 'info');
-        if (!eventSource) {
-          // fallback por polling será atualizado na próxima rodada
-        }
       })
       .catch(function () {
-        showToast('Não foi possível atualizar agora. Verifique a conexão e tente novamente.', 'error');
+        if (!HOSTED || hostedUserId) {
+          showToast('Não foi possível atualizar agora. Verifique a conexão e tente novamente.', 'error');
+        }
       })
       .finally(function () {
         refreshing = false;
@@ -1570,7 +2023,82 @@
       showFormStatus(message, true);
     }
 
+    function parseRegistrationResponse(response) {
+      return response.text().then(function (text) {
+        var data = null;
+        try {
+          data = text ? JSON.parse(text) : null;
+        } catch (_error) {
+          data = null;
+        }
+
+        if (!response.ok) {
+          if (data && typeof data.message === 'string') return data;
+          return {
+            ok: false,
+            code: 'HTTP_ERROR',
+            message: 'Não foi possível registrar sua inscrição agora. Tente novamente em instantes.'
+          };
+        }
+
+        if (!data || typeof data !== 'object' || Array.isArray(data)) {
+          return {
+            ok: false,
+            code: 'INVALID_RESPONSE',
+            message: 'Não foi possível confirmar sua inscrição. Tente novamente em instantes.'
+          };
+        }
+        return data;
+      });
+    }
+
+    function sendHostedRegistration(payload) {
+      if (!hostedClient) {
+        return Promise.resolve({
+          ok: false,
+          code: 'UNAUTHENTICATED',
+          message: 'Sua sessão expirou. Entre novamente.'
+        });
+      }
+
+      return hostedClient.auth.getSession().then(function (result) {
+        var session = result && result.data ? result.data.session : null;
+        if (!session || !session.access_token) {
+          return {
+            ok: false,
+            code: 'UNAUTHENTICATED',
+            message: 'Sua sessão expirou. Entre novamente.'
+          };
+        }
+
+        var controller = new AbortController();
+        var timeoutId = window.setTimeout(function () {
+          controller.abort();
+        }, 20000);
+        var endpoint = SUPABASE_URL + '/functions/v1/' + FUNCTION_NAME;
+
+        return fetch(endpoint, {
+          method: 'POST',
+          mode: 'cors',
+          cache: 'no-store',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': SUPABASE_KEY,
+            'Authorization': 'Bearer ' + session.access_token
+          },
+          body: JSON.stringify(payload),
+          signal: controller.signal
+        })
+          .then(parseRegistrationResponse)
+          .finally(function () {
+            window.clearTimeout(timeoutId);
+          });
+      });
+    }
+
     function sendRegistration(payload) {
+      if (HOSTED) return sendHostedRegistration(payload);
+
       var controller = new AbortController();
       var timeoutId = window.setTimeout(function () {
         controller.abort();
@@ -1582,36 +2110,11 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
         signal: controller.signal
-      }).then(function (response) {
-        return response.text().then(function (text) {
-          var data = null;
-          try {
-            data = text ? JSON.parse(text) : null;
-          } catch (_error) {
-            data = null;
-          }
-
-          if (!response.ok) {
-            if (data && typeof data.message === 'string') return data;
-            return {
-              ok: false,
-              code: 'HTTP_ERROR',
-              message: 'Não foi possível registrar sua inscrição agora. Tente novamente em instantes.'
-            };
-          }
-
-          if (!data || typeof data !== 'object' || Array.isArray(data)) {
-            return {
-              ok: false,
-              code: 'INVALID_RESPONSE',
-              message: 'Não foi possível confirmar sua inscrição. Tente novamente em instantes.'
-            };
-          }
-          return data;
+      })
+        .then(parseRegistrationResponse)
+        .finally(function () {
+          window.clearTimeout(timeoutId);
         });
-      }).finally(function () {
-        window.clearTimeout(timeoutId);
-      });
     }
 
     function showSuccess(nome) {
@@ -1720,7 +2223,12 @@
         })
         .catch(function (error) {
           if (error && error.name === 'AbortError') {
-            showFormStatus('O envio demorou mais que o esperado. Verifique se o painel local está aberto e tente novamente.', true);
+            showFormStatus(
+              HOSTED
+                ? 'O envio demorou mais que o esperado. Verifique sua conexão e tente novamente.'
+                : 'O envio demorou mais que o esperado. Verifique se o painel local está aberto e tente novamente.',
+              true
+            );
           } else {
             showFormStatus(MSG_GENERIC_ERROR, true);
           }
@@ -1740,6 +2248,15 @@
       return document.getElementById(id);
     }
 
+    els.loginScreen = byId('login-screen');
+    els.loginForm = byId('login-form');
+    els.loginStatus = byId('login-status');
+    els.loginEmail = byId('login-email');
+    els.loginPassword = byId('login-password');
+    els.loginSubmit = byId('login-submit');
+    els.loginSubmitLabel = byId('login-submit-label');
+    els.userEmail = byId('user-email');
+    els.logoutBtn = byId('logout-btn');
     els.livePill = byId('live-pill');
     els.liveLabel = byId('live-label');
     els.refreshBtn = byId('refresh-btn');
@@ -1817,6 +2334,13 @@
     els.exportCsv.addEventListener('click', exportCsv);
     els.refreshBtn.addEventListener('click', refreshData);
     initForm();
+
+    if (HOSTED) {
+      initHosted();
+      return;
+    }
+
+    document.documentElement.classList.add('is-authenticated');
     setStatus('connecting');
     renderAll();
     connectEvents();
