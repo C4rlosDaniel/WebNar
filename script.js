@@ -25,7 +25,17 @@
   };
 
   var SEGMENTOS = ['Varejo', 'Contabilidade', 'Comércio', 'Outro'];
-  var FIELD_NAMES = ['nome', 'email', 'empresa', 'segmento', 'cargo', 'whatsapp', 'consentimento'];
+  var ORIGENS_INFORMADAS = [
+    'Instagram',
+    'WhatsApp',
+    'Indicação de alguém',
+    'Google',
+    'LinkedIn',
+    'Facebook',
+    'YouTube',
+    'Outro'
+  ];
+  var FIELD_NAMES = ['nome', 'email', 'empresa', 'segmento', 'cargo', 'whatsapp', 'origemInformada', 'consentimento'];
   var MSG_SPAM = 'Não foi possível enviar sua inscrição. Recarregue a página e tente novamente.';
   var MSG_GENERIC_ERROR = 'Não foi possível enviar sua inscrição. Verifique sua conexão e tente novamente.';
   var ORIGEM_LEAD_MAX = 80;
@@ -317,6 +327,8 @@
       segmento: form.elements.namedItem('segmento'),
       cargo: form.elements.namedItem('cargo'),
       whatsapp: form.elements.namedItem('whatsapp'),
+      origemInformada: form.elements.namedItem('origemInformada'),
+      origemInformadaDetalhe: form.elements.namedItem('origemInformadaDetalhe'),
       consentimento: form.elements.namedItem('consentimento'),
       website: form.elements.namedItem('website')
     };
@@ -368,6 +380,12 @@
         var ddd = Number(digits.slice(0, 2));
         if ((digits.length !== 10 && digits.length !== 11) || ddd < 11 || ddd > 99) {
           return 'Digite um WhatsApp válido com DDD, por exemplo (11) 91234-5678.';
+        }
+        return '';
+      },
+      origemInformada: function (value) {
+        if (ORIGENS_INFORMADAS.indexOf(String(value || '')) === -1) {
+          return 'Selecione como você ficou sabendo do webinar.';
         }
         return '';
       },
@@ -553,6 +571,23 @@
       });
     }
 
+    /* Detalhe de "Outro" na origem informada */
+    var origemDetalheField = wrapperFor('origemInformadaDetalhe');
+
+    function syncOrigemInformadaDetalhe() {
+      if (!origemDetalheField || !fields.origemInformada) return;
+      var isOutro = fields.origemInformada.value === 'Outro';
+      origemDetalheField.hidden = !isOutro;
+      if (!isOutro && fields.origemInformadaDetalhe) {
+        fields.origemInformadaDetalhe.value = '';
+      }
+    }
+
+    if (fields.origemInformada) {
+      fields.origemInformada.addEventListener('change', syncOrigemInformadaDetalhe);
+    }
+    syncOrigemInformadaDetalhe();
+
     /* Máscara do WhatsApp */
     if (fields.whatsapp) {
       fields.whatsapp.addEventListener('input', function () {
@@ -624,6 +659,16 @@
         return;
       }
 
+      var origemSelecionada = String(fields.origemInformada ? fields.origemInformada.value : '');
+      var origemDetalhe = cleanOrigemLead(
+        fields.origemInformadaDetalhe ? fields.origemInformadaDetalhe.value : ''
+      );
+      var origemInformada = origemSelecionada;
+      if (origemSelecionada === 'Outro' && origemDetalhe) {
+        origemInformada = 'Outro: ' + origemDetalhe;
+      }
+      origemInformada = cleanOrigemLead(origemInformada);
+
       var payload = {
         nome: String(fields.nome.value || '').replace(/\s+/g, ' ').trim(),
         email: String(fields.email.value || '').trim().toLowerCase(),
@@ -631,6 +676,7 @@
         segmento: String(fields.segmento.value || ''),
         cargo: String(fields.cargo.value || '').trim(),
         whatsapp: fields.whatsapp ? String(fields.whatsapp.value || '').trim() : '',
+        origemInformada: origemInformada,
         consentimento: !!(fields.consentimento && fields.consentimento.checked),
         website: fields.website ? fields.website.value : '',
         origemLead: origemLead,

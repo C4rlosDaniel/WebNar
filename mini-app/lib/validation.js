@@ -1,6 +1,16 @@
 'use strict';
 
 const SEGMENTOS = Object.freeze(['Varejo', 'Contabilidade', 'Comércio', 'Outro']);
+const ORIGENS_INFORMADAS = Object.freeze([
+  'Instagram',
+  'WhatsApp',
+  'Indicação de alguém',
+  'Google',
+  'LinkedIn',
+  'Facebook',
+  'YouTube',
+  'Outro',
+]);
 const ORIGENS = Object.freeze(['site', 'mini_app']);
 const EVENTO_PADRAO = 'webinar-myfly-2026-12-25';
 const MIN_FILL_MS = 2500;
@@ -45,6 +55,15 @@ function normalizeOrigemLead(value) {
   return cleaned.slice(0, 80);
 }
 
+function normalizeOrigemInformada(value) {
+  const cleaned = cleanText(value);
+  if (!cleaned) return '';
+  const limited = cleaned.slice(0, 80);
+  if (ORIGENS_INFORMADAS.includes(limited)) return limited;
+  if (limited === 'Outro' || limited.startsWith('Outro: ')) return limited;
+  return null;
+}
+
 function normalizeWhatsapp(value) {
   const raw = cleanText(value);
   if (!raw) return '';
@@ -67,6 +86,8 @@ function validateFields(input) {
   const cargo = cleanText(input.cargo);
   const whatsappRaw = cleanText(input.whatsapp);
   const origemLead = normalizeOrigemLead(input.origemLead);
+  const origemInformadaRaw = cleanText(input.origemInformada);
+  let origemInformada = '';
 
   if (nome.length < 2) errors.nome = 'Informe seu nome completo.';
   else if (nome.length > 120) errors.nome = 'Informe um nome com no máximo 120 caracteres.';
@@ -94,6 +115,15 @@ function validateFields(input) {
     }
   }
 
+  if (origemInformadaRaw) {
+    const normalized = normalizeOrigemInformada(origemInformadaRaw);
+    if (normalized === null) {
+      errors.origemInformada = 'Selecione como você ficou sabendo do webinar.';
+    } else {
+      origemInformada = normalized;
+    }
+  }
+
   if (input.consentimento !== true) {
     errors.consentimento = 'É necessário aceitar a Política de Privacidade para continuar.';
   }
@@ -109,6 +139,7 @@ function validateFields(input) {
       whatsapp,
       consentimento: true,
       origemLead,
+      origemInformada,
     },
   };
 }
@@ -182,6 +213,7 @@ function mapRpcResult(result) {
 
 module.exports = {
   SEGMENTOS,
+  ORIGENS_INFORMADAS,
   ORIGENS,
   EVENTO_PADRAO,
   MIN_FILL_MS,
@@ -189,6 +221,7 @@ module.exports = {
   cleanText,
   normalizeUuid,
   normalizeOrigemLead,
+  normalizeOrigemInformada,
   normalizeWhatsapp,
   validateFields,
   validateRegistration,

@@ -144,6 +144,28 @@
                 <p class="field-error" id="erro-whatsapp" hidden></p>
               </div>
 
+              <div class="field field--full" data-field="origemInformada">
+                <label for="origem-informada">Como você ficou sabendo do webinar? <span class="req" aria-hidden="true">*</span></label>
+                <select id="origem-informada" name="origemInformada" required aria-required="true" aria-describedby="erro-origemInformada">
+                  <option value="">Selecione</option>
+                  <option value="Instagram">Instagram</option>
+                  <option value="WhatsApp">WhatsApp</option>
+                  <option value="Indicação de alguém">Indicação de alguém</option>
+                  <option value="Google">Google</option>
+                  <option value="LinkedIn">LinkedIn</option>
+                  <option value="Facebook">Facebook</option>
+                  <option value="YouTube">YouTube</option>
+                  <option value="Outro">Outro</option>
+                </select>
+                <p class="field-error" id="erro-origemInformada" hidden></p>
+              </div>
+
+              <div class="field field--full" data-field="origemInformadaDetalhe" id="origem-informada-detalhe-field" hidden>
+                <label for="origem-informada-detalhe">Conte um pouco mais <span class="optional">(opcional)</span></label>
+                <input type="text" id="origem-informada-detalhe" name="origemInformadaDetalhe" maxlength="60" placeholder="Ex.: grupo de WhatsApp, amigo, anúncio..." aria-describedby="erro-origemInformadaDetalhe">
+                <p class="field-error" id="erro-origemInformadaDetalhe" hidden></p>
+              </div>
+
               <div class="field field--full field--consent" data-field="consentimento">
                 <label class="consent-label" for="consentimento">
                   <input type="checkbox" id="consentimento" name="consentimento" required aria-required="true" aria-describedby="erro-consentimento">
@@ -371,7 +393,7 @@
       <p>A controladora dos dados é <span class="marker">[RAZÃO SOCIAL]</span>, inscrita no CNPJ sob o nº <span class="marker">[CNPJ]</span>, com sede em <span class="marker">[ENDEREÇO]</span>. Para assuntos relacionados à privacidade, entre em contato pelo e-mail <span class="marker">[E-MAIL DO ENCARREGADO LGPD]</span>.</p>
 
       <h3>2. Dados coletados</h3>
-      <p>Coletamos apenas os dados fornecidos por você neste formulário: nome completo, e-mail, empresa, segmento, cargo e, opcionalmente, WhatsApp, além da origem de acesso (parâmetro do link de divulgação ou endereço de referência).</p>
+      <p>Coletamos apenas os dados fornecidos por você neste formulário: nome completo, e-mail, empresa, segmento, cargo, como você ficou sabendo do webinar e, opcionalmente, WhatsApp, além da origem de acesso (parâmetro do link de divulgação ou endereço de referência).</p>
 
       <h3>3. Finalidade e base legal</h3>
       <p>Os dados são utilizados para registrar e organizar a sua inscrição no Webinar MyFly e para entrar em contato sobre este evento. O tratamento é realizado com base no seu consentimento, manifestado ao marcar a caixa de concordância no formulário.</p>

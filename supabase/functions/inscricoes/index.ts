@@ -9,9 +9,20 @@ const DEFAULT_ALLOWED_ORIGINS = [
 ];
 
 const SEGMENTOS = ['Varejo', 'Contabilidade', 'Comércio', 'Outro'];
+const ORIGENS_INFORMADAS = [
+  'Instagram',
+  'WhatsApp',
+  'Indicação de alguém',
+  'Google',
+  'LinkedIn',
+  'Facebook',
+  'YouTube',
+  'Outro',
+];
 const MIN_FILL_MS = 2500;
 const MAX_BODY_BYTES = 20000;
 const MAX_ORIGEM_LEAD = 80;
+const MAX_ORIGEM_INFORMADA = 80;
 const SPAM_MESSAGE = 'Não foi possível enviar sua inscrição. Recarregue a página e tente novamente.';
 const GENERIC_ERROR_MESSAGE = 'Não foi possível registrar sua inscrição agora. Tente novamente em instantes.';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -72,6 +83,14 @@ function normalizeOrigemLead(value: unknown): string | null {
   return cleaned.slice(0, MAX_ORIGEM_LEAD);
 }
 
+function normalizeOrigemInformada(value: unknown): string | null {
+  const cleaned = cleanText(value).slice(0, MAX_ORIGEM_INFORMADA);
+  if (!cleaned) return null;
+  if (ORIGENS_INFORMADAS.includes(cleaned)) return cleaned;
+  if (cleaned === 'Outro' || cleaned.startsWith('Outro: ')) return cleaned;
+  return null;
+}
+
 function serviceKey(): string {
   const direct = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   if (direct) return direct;
@@ -99,6 +118,11 @@ function validate(body: InscricaoBody): Record<string, string> {
   const segmento = cleanText(body.segmento);
   const cargo = cleanText(body.cargo);
   const whatsapp = cleanText(body.whatsapp);
+  const origemInformadaRaw = cleanText(body.origemInformada);
+
+  if (origemInformadaRaw && !normalizeOrigemInformada(origemInformadaRaw)) {
+    errors.origemInformada = 'Selecione como você ficou sabendo do webinar.';
+  }
 
   if (nome.length < 2) errors.nome = 'Informe seu nome completo.';
   else if (nome.length > 120) errors.nome = 'Informe um nome com no máximo 120 caracteres.';
@@ -263,6 +287,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
         p_consentimento: body.consentimento === true,
         p_origem: 'site',
         p_origem_lead: normalizeOrigemLead(body.origemLead),
+        p_origem_informada: normalizeOrigemInformada(body.origemInformada),
       }),
       signal: AbortSignal.timeout(10000),
     });

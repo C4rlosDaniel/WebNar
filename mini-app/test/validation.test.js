@@ -133,6 +133,25 @@ test('origemLead é opcional, saneada e limitada a 80 caracteres', () => {
   assert.equal(vazia.data.origemLead, '');
 });
 
+test('origemInformada aceita opções e "Outro: detalhe" e rejeita valor desconhecido', () => {
+  const instagram = validateRegistration(makeBody({ origemInformada: 'Instagram' }));
+  assert.equal(instagram.ok, true);
+  assert.equal(instagram.data.origemInformada, 'Instagram');
+
+  const outro = validateRegistration(makeBody({ origemInformada: '  Outro:  grupo de WhatsApp  ' }));
+  assert.equal(outro.ok, true);
+  assert.equal(outro.data.origemInformada, 'Outro: grupo de WhatsApp');
+
+  const vazia = validateRegistration(makeBody({ origemInformada: '' }));
+  assert.equal(vazia.ok, true);
+  assert.equal(vazia.data.origemInformada, '');
+
+  const invalida = validateRegistration(makeBody({ origemInformada: 'TikTok' }));
+  assert.equal(invalida.ok, false);
+  assert.equal(invalida.status, 422);
+  assert.match(invalida.body.fields.origemInformada, /como você ficou sabendo/);
+});
+
 test('rejeita campos acima dos limites', () => {
   const { errors } = validateFields({
     ...makeBody(),

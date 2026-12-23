@@ -162,6 +162,12 @@
           </select>
         </div>
         <div class="filter-field">
+          <label for="dash-origem-informada">Como nos conheceu</label>
+          <select id="dash-origem-informada">
+            <option value="">Todas as origens</option>
+          </select>
+        </div>
+        <div class="filter-field">
           <label for="dash-cargo">Cargo</label>
           <select id="dash-cargo">
             <option value="">Todos os cargos</option>
@@ -287,6 +293,19 @@
         <article class="chart-card">
           <div class="card-head">
             <div>
+              <h3>Como nos conheceram</h3>
+              <p class="card-sub">Respostas do formulário · até 6 origens + demais</p>
+            </div>
+          </div>
+          <div class="bar-list" id="origem-informada-chart"></div>
+          <div class="empty-state empty-state--compact" id="origem-informada-empty" hidden>
+            <p>Sem dados para mostrar.</p>
+          </div>
+        </article>
+
+        <article class="chart-card">
+          <div class="card-head">
+            <div>
               <h3>Principais cargos</h3>
               <p class="card-sub">Até 6 cargos + demais</p>
             </div>
@@ -332,6 +351,7 @@
                 <th scope="col">WhatsApp</th>
                 <th scope="col">Origem</th>
                 <th scope="col">De onde veio</th>
+                <th scope="col">Como nos conheceu</th>
               </tr>
             </thead>
             <tbody id="recent-body"></tbody>
@@ -391,6 +411,12 @@
           </select>
         </div>
         <div class="filter-field">
+          <label for="sheet-origem-informada">Como nos conheceu</label>
+          <select id="sheet-origem-informada">
+            <option value="">Todas</option>
+          </select>
+        </div>
+        <div class="filter-field">
           <label for="sheet-sort">Ordenar por</label>
           <select id="sheet-sort">
             <option value="recent">Mais recentes primeiro</option>
@@ -421,6 +447,7 @@
               <th scope="col">WhatsApp</th>
               <th scope="col">Origem</th>
               <th scope="col">De onde veio</th>
+              <th scope="col">Como nos conheceu</th>
               <th scope="col">LGPD</th>
             </tr>
           </thead>
@@ -468,7 +495,7 @@
             </span>
             <div>
               <p class="info-card-title">Origem de quem veio</p>
-              <p>Acrescente uma origem ao link (por exemplo, <strong>instagram</strong>, <strong>whatsapp</strong> ou <strong>indicacao</strong>) para saber de onde a pessoa veio. O campo aparece na planilha como <strong>De onde veio</strong>.</p>
+              <p>Acrescente uma origem ao link (por exemplo, <strong>instagram</strong>, <strong>whatsapp</strong> ou <strong>indicacao</strong>) para saber de onde a pessoa veio. O campo aparece na planilha como <strong>De onde veio</strong>. Além disso, o próprio inscrito responde no formulário <strong>como ficou sabendo do webinar</strong>, exibido na coluna <strong>Como nos conheceu</strong>.</p>
             </div>
           </div>
         </div>
