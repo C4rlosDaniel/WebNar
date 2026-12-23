@@ -101,7 +101,7 @@ function build() {
   fs.rmSync(OUT_DIR, { recursive: true, force: true });
   fs.mkdirSync(OUT_DIR, { recursive: true });
 
-  for (const file of ['index.html', 'styles.css', 'app.js']) {
+  for (const file of ['index.html', 'styles.css', 'app.js', 'export-xlsx.js']) {
     const source = path.join(PUBLIC_DIR, file);
     if (!fs.existsSync(source)) fail(`Arquivo não encontrado: public/${file}`);
     fs.copyFileSync(source, path.join(OUT_DIR, file));

@@ -461,6 +461,12 @@ html.mode-hosted:not(.is-authenticated) .skip-link {
   flex-wrap: wrap;
 }
 
+.panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
 .eyebrow {
   margin: 0 0 6px;
   color: var(--brand-dark);
@@ -1903,7 +1909,12 @@ html.mode-hosted:not(.is-authenticated) .skip-link {
     max-height: 60vh;
   }
 
-  .panel-head--row .btn-primary {
+  .panel-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .panel-actions .btn {
     width: 100%;
   }
 

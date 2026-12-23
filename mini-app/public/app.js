@@ -1376,6 +1376,7 @@
 
     els.sheetClear.disabled = !filtersActive;
     els.exportCsv.disabled = total === 0;
+    els.exportXlsx.disabled = total === 0;
 
     if (!total) {
       els.sheetTable.hidden = true;
@@ -1715,23 +1716,23 @@
     return text;
   }
 
-  function buildCsv(rows) {
-    var header = [
-      'Data/Hora',
-      'Nome',
-      'E-mail',
-      'Empresa',
-      'Segmento',
-      'Cargo',
-      'WhatsApp',
-      'Origem',
-      'De onde veio',
-      'Como nos conheceu',
-      'Consentimento LGPD'
-    ];
-    var lines = [header.map(csvCell).join(';')];
-    rows.forEach(function (registro) {
-      lines.push([
+  var EXPORT_HEADERS = [
+    'Data/Hora',
+    'Nome',
+    'E-mail',
+    'Empresa',
+    'Segmento',
+    'Cargo',
+    'WhatsApp',
+    'Origem',
+    'De onde veio',
+    'Como nos conheceu',
+    'Consentimento LGPD'
+  ];
+
+  function buildExportRows(rows) {
+    return rows.map(function (registro) {
+      return [
         formatDateTime(registro.criado_em, true),
         registro.nome || '',
         registro.email || '',
@@ -1743,9 +1744,51 @@
         registro.origem_lead || '',
         registro.origem_informada || '',
         registro.consentimento_lgpd ? 'Sim' : 'Não'
-      ].map(csvCell).join(';'));
+      ];
+    });
+  }
+
+  function buildCsv(rows) {
+    var lines = [EXPORT_HEADERS.map(csvCell).join(';')];
+    buildExportRows(rows).forEach(function (row) {
+      lines.push(row.map(csvCell).join(';'));
     });
     return '\uFEFF' + lines.join('\r\n') + '\r\n';
+  }
+
+  function downloadBlob(blob, filename) {
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(function () {
+      URL.revokeObjectURL(url);
+    }, 1500);
+  }
+
+  function exportXlsx() {
+    var rows = getSheetFiltered();
+    if (!rows.length) {
+      showToast('Não há inscrições para exportar com os filtros atuais.', 'info');
+      return;
+    }
+    var xlsx = window.MyFlyXlsx;
+    if (!xlsx || typeof xlsx.makeWorkbookBlob !== 'function') {
+      showToast('Não foi possível gerar o arquivo Excel. Recarregue a página e tente novamente.', 'error');
+      return;
+    }
+    var blob;
+    try {
+      blob = xlsx.makeWorkbookBlob('Inscrições', EXPORT_HEADERS, buildExportRows(rows));
+    } catch (_error) {
+      showToast('Não foi possível gerar o arquivo Excel. Tente novamente.', 'error');
+      return;
+    }
+    downloadBlob(blob, 'inscricoes-webinar-myfly-' + todayKey() + '.xlsx');
+    showToast(formatNumber(rows.length) + ' ' + plural(rows.length, 'inscrição exportada', 'inscrições exportadas') + ' em Excel.', 'success');
   }
 
   function exportCsv() {
@@ -1756,16 +1799,7 @@
     }
     var csv = buildCsv(rows);
     var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    var url = URL.createObjectURL(blob);
-    var link = document.createElement('a');
-    link.href = url;
-    link.download = 'inscricoes-webinar-myfly-' + todayKey() + '.csv';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.setTimeout(function () {
-      URL.revokeObjectURL(url);
-    }, 1500);
+    downloadBlob(blob, 'inscricoes-webinar-myfly-' + todayKey() + '.csv');
     showToast(formatNumber(rows.length) + ' ' + plural(rows.length, 'inscrição exportada', 'inscrições exportadas') + ' em CSV.', 'success');
   }
 
@@ -2142,6 +2176,7 @@
     els.sheetPrev = byId('sheet-prev');
     els.sheetNext = byId('sheet-next');
     els.exportCsv = byId('export-csv');
+    els.exportXlsx = byId('export-xlsx');
     els.toastRegion = byId('toast-region');
   }
 
@@ -2151,6 +2186,7 @@
     bindDashFilters();
     bindSheetFilters();
     els.exportCsv.addEventListener('click', exportCsv);
+    els.exportXlsx.addEventListener('click', exportXlsx);
     els.refreshBtn.addEventListener('click', refreshData);
     initFormLink();
 
