@@ -2,7 +2,7 @@
   "name": "myfly-painel-inscricoes",
   "version": "1.0.0",
   "private": true,
-  "description": "Painel local de inscrições do Webinar MyFly integrado ao Supabase em tempo real.",
+  "description": "Painel local de inscrições do Webinar AGR integrado ao Supabase em tempo real.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

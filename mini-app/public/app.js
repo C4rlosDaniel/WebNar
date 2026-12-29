@@ -1,5 +1,5 @@
 /* =========================================================
-   Webinar MyFly — Painel local de inscrições
+   Webinar AGR — Painel local de inscrições
    - Planilha em tempo real via SSE (Supabase Realtime no servidor)
    - Dashboard por período, segmento, de onde veio, como nos conheceu, cargo e empresa
    - Aba Formulário com o link da página pública de inscrição
@@ -1717,7 +1717,7 @@
       showToast('Não foi possível gerar o arquivo Excel. Tente novamente.', 'error');
       return;
     }
-    downloadBlob(blob, 'inscricoes-webinar-myfly-' + todayKey() + '.xlsx');
+    downloadBlob(blob, 'inscricoes-webinar-agr-' + todayKey() + '.xlsx');
     showToast(formatNumber(rows.length) + ' ' + plural(rows.length, 'inscrição exportada', 'inscrições exportadas') + ' em Excel.', 'success');
   }
 
@@ -1729,7 +1729,7 @@
     }
     var csv = buildCsv(rows);
     var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    downloadBlob(blob, 'inscricoes-webinar-myfly-' + todayKey() + '.csv');
+    downloadBlob(blob, 'inscricoes-webinar-agr-' + todayKey() + '.csv');
     showToast(formatNumber(rows.length) + ' ' + plural(rows.length, 'inscrição exportada', 'inscrições exportadas') + ' em CSV.', 'success');
   }
 

@@ -620,7 +620,7 @@ async function start() {
   }
 
   server.listen(PORT, HOST, () => {
-    console.log(`Painel local do Webinar MyFly: http://${HOST}:${PORT}`);
+    console.log(`Painel local do Webinar AGR: http://${HOST}:${PORT}`);
     console.log('Tempo real: conectando ao Supabase...');
   });
 

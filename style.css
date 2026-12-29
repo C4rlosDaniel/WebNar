@@ -1,34 +1,31 @@
 /* =========================================================
-   Webinar MyFly — Landing page de inscrição
-   Paleta e tipografia definidas no briefing da marca.
+   Webinar AGR — Landing page de inscrição
+   Identidade visual AGR
    ========================================================= */
 
 :root {
-  --orange: #E8502B;
-  --orange-btn: #C93F1C;
-  --orange-btn-hover: #AD3415;
-  --orange-ink: #A93415;
-  --gray-logo: #808285;
-  --ink: #3A3B3D;
-  --ink-soft: #595B5E;
-  --muted: #6B6D70;
-  --cream: #FFF4F0;
-  --cream-soft: #FFF0E9;
-  --line: #EFE5DF;
-  --error: #B3261E;
-  --error-bg: #FDECEA;
-  --success: #1E6B3A;
-  --success-bg: #EAF5EE;
-  --white: #FFFFFF;
+  --azul: #1E3FA0;
+  --azul-escuro: #0F2260;
+  --verde: #10D025;
+  --verde-escuro: #087A18;
+  --laranja: #FA6507;
+  --branco: #FFFFFF;
+  --cinza-placa: #E9E9EB;
+  --borda: #B9BECB;
+  --erro: #C62828;
 
-  --font: "Source Sans 3", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --texto-suave: #3D4A70;
+  --texto-claro: rgba(255, 255, 255, 0.86);
+  --verde-hover: #0DB820;
+  --foco-verde: rgba(16, 208, 37, 0.45);
+
+  --font-body: "Poppins", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-display: "Anton", "Arial Narrow", Impact, sans-serif;
   --container: 1160px;
-  --radius-lg: 24px;
-  --radius-md: 16px;
-  --radius-sm: 10px;
+  --logo-width: 120px;
 
-  --shadow-card: 0 24px 60px rgba(58, 59, 61, 0.12), 0 4px 14px rgba(58, 59, 61, 0.06);
-  --shadow-soft: 0 12px 34px rgba(58, 59, 61, 0.08);
+  --shadow-card: 0 18px 40px rgba(5, 15, 60, 0.35);
+  --shadow-soft: 0 14px 32px rgba(5, 15, 60, 0.28);
 }
 
 *,
@@ -48,13 +45,19 @@ html {
 
 body {
   margin: 0;
-  font-family: var(--font);
+  font-family: var(--font-body);
   font-size: 17px;
+  font-weight: 400;
   line-height: 1.55;
-  color: var(--ink);
-  background: var(--white);
+  color: var(--azul-escuro);
+  background: var(--azul);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: var(--verde);
+  color: var(--azul-escuro);
 }
 
 img {
@@ -79,8 +82,13 @@ a {
 }
 
 :focus-visible {
-  outline: 3px solid var(--orange);
+  outline: 3px solid var(--verde);
   outline-offset: 3px;
+}
+
+.form-card :focus-visible,
+.privacy-dialog :focus-visible {
+  outline-color: var(--azul);
 }
 
 /* Tela de abertura */
@@ -104,36 +112,19 @@ html.intro-lock body {
   place-items: center;
   overflow: hidden;
   overscroll-behavior: contain;
-  background:
-    radial-gradient(circle at 50% 46%, #FFFFFF 0%, #FFF7F3 44%, var(--cream) 100%);
+  background: var(--azul);
   animation: introOut 0.55s cubic-bezier(0.4, 0, 0.2, 1) 1s forwards;
-}
-
-.intro-screen::before {
-  content: "";
-  position: absolute;
-  width: min(78vw, 560px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(232, 80, 43, 0.18), transparent 64%);
-  animation: introGlow 1.2s ease-out both;
-  pointer-events: none;
 }
 
 .intro-mark {
   position: relative;
   z-index: 1;
   padding: 16px;
-  border-radius: 30px;
-  background: var(--white);
-  box-shadow:
-    0 30px 70px rgba(58, 59, 61, 0.16),
-    0 0 0 1px rgba(232, 80, 43, 0.08);
   animation: introMark 1.05s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .intro-logo {
-  width: clamp(150px, 38vw, 210px);
+  width: var(--logo-width);
   height: auto;
 }
 
@@ -161,20 +152,6 @@ html.intro-lock body {
   }
 }
 
-@keyframes introGlow {
-  0% {
-    opacity: 0;
-    transform: scale(0.4);
-  }
-  60% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.85;
-    transform: scale(1);
-  }
-}
-
 @keyframes introOut {
   0% {
     opacity: 1;
@@ -196,7 +173,7 @@ html.intro-lock body {
   position: fixed;
   inset: 0 0 auto 0;
   z-index: 120;
-  height: 3px;
+  height: 4px;
   pointer-events: none;
 }
 
@@ -206,13 +183,10 @@ html.intro-lock body {
   height: 100%;
   transform: scaleX(0);
   transform-origin: 0 50%;
-  background: linear-gradient(90deg, var(--orange), #F58B6C);
-  box-shadow: 0 0 10px rgba(232, 80, 43, 0.35);
+  background: var(--verde);
 }
 
-/* =========================================================
-   Movimento e microinterações
-   ========================================================= */
+/* Movimento */
 
 @keyframes fadeUp {
   from {
@@ -236,15 +210,6 @@ html.intro-lock body {
   }
 }
 
-@keyframes heroGlow {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    transform: translate3d(-1.5%, 1.5%, 0) scale(1.05);
-  }
-}
-
 @keyframes dotPulse {
   0% {
     transform: scale(1);
@@ -254,12 +219,6 @@ html.intro-lock body {
   100% {
     transform: scale(2.8);
     opacity: 0;
-  }
-}
-
-@keyframes highlightSweep {
-  to {
-    background-size: 100% 100%;
   }
 }
 
@@ -299,29 +258,20 @@ html.intro-lock body {
 @keyframes logoFloat {
   0%,
   100% {
-    transform: translateY(0) rotate(-1.2deg);
+    transform: translateY(0);
   }
   50% {
-    transform: translateY(-9px) rotate(1.2deg);
-  }
-}
-
-@keyframes orbDrift {
-  from {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  to {
-    transform: translate3d(-24px, 18px, 0) scale(1.12);
+    transform: translateY(-8px);
   }
 }
 
 @keyframes ctaPulse {
   0%,
   100% {
-    box-shadow: 0 10px 24px rgba(201, 63, 28, 0.24);
+    box-shadow: 0 10px 24px rgba(16, 208, 37, 0.22);
   }
   50% {
-    box-shadow: 0 14px 34px rgba(201, 63, 28, 0.38);
+    box-shadow: 0 14px 34px rgba(16, 208, 37, 0.34);
   }
 }
 
@@ -360,13 +310,13 @@ html.intro-lock body {
 
 .skip-link {
   position: absolute;
-  top: -60px;
+  top: -70px;
   left: 16px;
   z-index: 100;
   padding: 10px 16px;
-  border-radius: 10px;
-  background: var(--ink);
-  color: var(--white);
+  border-radius: 8px;
+  background: var(--branco);
+  color: var(--azul);
   font-weight: 700;
   text-decoration: none;
   transition: top 0.15s ease;
@@ -376,13 +326,11 @@ html.intro-lock body {
   top: 12px;
 }
 
-/* =========================================================
-   Cabeçalho
-   ========================================================= */
+/* Cabeçalho */
 
 .site-header {
-  background: var(--white);
-  padding: 12px 0 4px;
+  background: var(--azul);
+  padding: 20px 0 6px;
 }
 
 .header-inner {
@@ -391,15 +339,12 @@ html.intro-lock body {
 }
 
 .logo {
-  width: 126px;
+  width: var(--logo-width);
   height: auto;
-  margin: -8px 0 -10px -6px;
   animation: logoIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
 }
 
-/* =========================================================
-   Tipografia de apoio
-   ========================================================= */
+/* Tipografia de apoio */
 
 .eyebrow {
   display: inline-flex;
@@ -407,19 +352,18 @@ html.intro-lock body {
   gap: 8px;
   margin: 0;
   padding: 7px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
   border-radius: 999px;
-  background: #FCE9E2;
-  color: var(--orange-ink);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--branco);
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: 0.08em;
   line-height: 1.2;
   text-transform: uppercase;
 }
 
 .hero .eyebrow {
-  background: rgba(255, 255, 255, 0.86);
-  border: 1px solid rgba(201, 63, 28, 0.12);
   margin-bottom: 20px;
 }
 
@@ -428,7 +372,7 @@ html.intro-lock body {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--orange);
+  background: var(--verde);
   flex: 0 0 auto;
 }
 
@@ -437,13 +381,13 @@ html.intro-lock body {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--orange);
+  background: var(--verde);
   animation: dotPulse 2.2s ease-out infinite;
 }
 
 .req {
-  color: var(--orange-btn);
-  font-weight: 800;
+  color: var(--erro);
+  font-weight: 700;
 }
 
 .section {
@@ -459,23 +403,21 @@ html.intro-lock body {
 .section h2 {
   margin: 16px 0 14px;
   font-size: clamp(2rem, 3.2vw, 2.75rem);
-  font-weight: 800;
-  line-height: 1.12;
-  letter-spacing: -0.022em;
-  color: var(--ink);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.02em;
+  color: var(--branco);
   text-wrap: balance;
 }
 
 .section-lead {
   margin: 0;
-  color: var(--ink-soft);
+  color: var(--texto-claro);
   font-size: 1.08rem;
   line-height: 1.6;
 }
 
-/* =========================================================
-   Botões
-   ========================================================= */
+/* Botões */
 
 .btn {
   position: relative;
@@ -485,8 +427,9 @@ html.intro-lock body {
   gap: 10px;
   overflow: hidden;
   border: 0;
-  border-radius: 12px;
-  font-weight: 800;
+  border-radius: 10px;
+  font-family: var(--font-body);
+  font-weight: 700;
   line-height: 1.2;
   text-align: center;
   text-decoration: none;
@@ -500,20 +443,22 @@ html.intro-lock body {
   left: 0;
   width: 45%;
   height: 100%;
-  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+  background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.36), transparent);
   transform: translateX(-160%) skewX(-20deg);
   pointer-events: none;
 }
 
 .btn-primary {
-  background: var(--orange-btn);
-  color: var(--white);
-  box-shadow: 0 10px 24px rgba(201, 63, 28, 0.24);
+  background: var(--verde);
+  color: var(--azul-escuro);
+  font-family: var(--font-body);
+  font-weight: 700;
+  box-shadow: 0 10px 24px rgba(16, 208, 37, 0.24);
 }
 
 .btn-primary:hover {
-  background: var(--orange-btn-hover);
-  box-shadow: 0 14px 28px rgba(201, 63, 28, 0.28);
+  background: var(--verde-hover);
+  box-shadow: 0 14px 28px rgba(16, 208, 37, 0.3);
   transform: translateY(-1px);
 }
 
@@ -522,7 +467,7 @@ html.intro-lock body {
 }
 
 .btn-primary:disabled {
-  opacity: 0.78;
+  opacity: 0.72;
   cursor: progress;
   transform: none;
   box-shadow: none;
@@ -541,36 +486,23 @@ html.intro-lock body {
   height: 44px;
   padding: 0 22px;
   border-radius: 10px;
-  background: var(--ink);
-  color: var(--white);
+  background: var(--azul);
+  color: var(--branco);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .btn-secondary:hover {
-  background: #262729;
+  background: var(--azul-escuro);
 }
 
-/* =========================================================
-   Topo / Hero
-   ========================================================= */
+/* Topo / Hero */
 
 .hero {
   position: relative;
   overflow: hidden;
-  background: var(--cream);
-  padding: 56px 0 96px;
-}
-
-.hero::before {
-  content: "";
-  position: absolute;
-  inset: -2%;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 92% 6%, rgba(232, 80, 43, 0.14), transparent 34%),
-    radial-gradient(circle at 0% 100%, rgba(232, 80, 43, 0.07), transparent 30%);
-  animation: heroGlow 14s ease-in-out infinite alternate;
+  background: var(--azul);
+  padding: 48px 0 96px;
 }
 
 .hero-grid {
@@ -604,29 +536,28 @@ html.intro-lock body {
 
 .hero h1 {
   margin: 0 0 20px;
-  font-size: clamp(2.35rem, 4.5vw, 3.65rem);
-  font-weight: 800;
-  line-height: 1.06;
-  letter-spacing: -0.028em;
-  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: clamp(2.8rem, 5.4vw, 4.5rem);
+  font-weight: 400;
+  line-height: 0.98;
+  letter-spacing: 0.01em;
+  color: var(--branco);
+  text-transform: uppercase;
   text-wrap: balance;
 }
 
 .hero h1 .highlight {
-  display: inline-block;
-  color: var(--orange);
-  background-image: linear-gradient(180deg, transparent 82%, rgba(232, 80, 43, 0.22) 82%);
-  background-repeat: no-repeat;
-  background-size: 0% 100%;
-  animation: highlightSweep 0.7s 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  display: inline;
+  color: var(--branco);
 }
 
 .hero-subtitle {
   max-width: 52ch;
   margin: 0;
-  color: var(--ink-soft);
-  font-size: clamp(1.05rem, 1.4vw, 1.2rem);
-  line-height: 1.6;
+  color: var(--verde);
+  font-size: clamp(1.5rem, 1.8vw, 1.6rem);
+  font-weight: 600;
+  line-height: 1.45;
 }
 
 /* Cartão de data + contagem regressiva */
@@ -637,9 +568,9 @@ html.intro-lock body {
   gap: 16px 20px;
   align-items: center;
   padding: 22px 24px;
-  border-radius: 20px;
-  border: 1px solid rgba(232, 80, 43, 0.08);
-  background: var(--white);
+  border-radius: 14px;
+  border: 3px solid var(--cinza-placa);
+  background: var(--branco);
   box-shadow: var(--shadow-soft);
   animation: fadeUp 0.62s 0.08s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease;
@@ -652,9 +583,9 @@ html.intro-lock body {
   justify-content: center;
   width: 78px;
   padding: 10px 6px;
-  border-radius: 14px;
-  background: linear-gradient(155deg, var(--orange), var(--orange-btn));
-  color: var(--white);
+  border-radius: 10px;
+  background: var(--azul);
+  color: var(--branco);
   line-height: 1;
   text-align: center;
   transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
@@ -662,7 +593,7 @@ html.intro-lock body {
 
 .event-month {
   font-size: 11.5px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
   opacity: 0.94;
@@ -671,13 +602,13 @@ html.intro-lock body {
 .event-day {
   margin: 3px 0 2px;
   font-size: 38px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
 .event-year {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.08em;
   opacity: 0.94;
 }
@@ -688,16 +619,16 @@ html.intro-lock body {
 
 .event-kicker {
   margin: 0 0 4px;
-  color: var(--orange-ink);
+  color: var(--verde-escuro);
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
 
 .event-when {
   margin: 0;
-  color: var(--ink);
+  color: var(--azul-escuro);
   font-size: 18px;
   font-weight: 700;
   line-height: 1.3;
@@ -708,25 +639,25 @@ html.intro-lock body {
   align-items: center;
   gap: 6px;
   margin: 4px 0 0;
-  color: var(--ink-soft);
+  color: var(--texto-suave);
   font-size: 15.5px;
   font-weight: 600;
 }
 
 .event-time svg {
   flex: 0 0 auto;
-  color: var(--gray-logo);
+  color: var(--azul);
 }
 
 .countdown {
   grid-column: 1 / -1;
   padding-top: 16px;
-  border-top: 1px solid #F2E7E1;
+  border-top: 1px solid var(--cinza-placa);
 }
 
 .countdown-title {
   margin: 0 0 10px;
-  color: var(--muted);
+  color: var(--texto-suave);
   font-size: 12.5px;
   font-weight: 700;
   letter-spacing: 0.07em;
@@ -744,23 +675,23 @@ html.intro-lock body {
   flex-direction: column;
   gap: 2px;
   padding: 10px 6px;
-  border-radius: 12px;
-  background: var(--cream);
+  border-radius: 8px;
+  background: var(--cinza-placa);
   text-align: center;
 }
 
 .count-value {
-  color: var(--ink);
+  color: var(--azul-escuro);
   font-size: 26px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 
 .count-label {
-  color: var(--ink-soft);
+  color: var(--texto-suave);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -768,24 +699,22 @@ html.intro-lock body {
 .countdown-ended {
   margin: 0;
   padding: 14px 16px;
-  border-radius: 12px;
-  background: var(--cream);
-  color: var(--orange-btn);
+  border-radius: 8px;
+  background: var(--cinza-placa);
+  color: var(--azul-escuro);
   font-size: 17px;
   font-weight: 700;
 }
 
-/* =========================================================
-   Formulário
-   ========================================================= */
+/* Formulário */
 
 .form-card {
   position: relative;
   overflow: hidden;
-  padding: 34px 34px 28px;
-  border-radius: var(--radius-lg);
-  border: 1px solid rgba(58, 59, 61, 0.06);
-  background: var(--white);
+  padding: 38px 34px 28px;
+  border-radius: 14px;
+  border: 3px solid var(--cinza-placa);
+  background: var(--branco);
   box-shadow: var(--shadow-card);
   scroll-margin-top: 24px;
   animation: fadeUp 0.68s 0.12s cubic-bezier(0.22, 1, 0.36, 1) backwards;
@@ -801,41 +730,50 @@ html.intro-lock body {
   top: 0;
   left: 0;
   right: 0;
-  height: 5px;
-  background: linear-gradient(90deg, var(--orange), #F58B6C);
+  height: 8px;
+  background: repeating-linear-gradient(
+    135deg,
+    var(--verde) 0 16px,
+    var(--branco) 16px 28px
+  );
 }
 
 .form-kicker {
   margin: 0 0 6px;
-  color: var(--orange-ink);
+  color: var(--verde-escuro);
   font-size: 12.5px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .form-head h2 {
   margin: 0 0 8px;
+  color: var(--azul-escuro);
   font-size: 30px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
 }
 
 .form-intro {
   margin: 0 0 20px;
-  color: var(--ink-soft);
+  color: var(--texto-suave);
   font-size: 15.5px;
   line-height: 1.5;
+}
+
+.form-intro .req {
+  color: var(--erro);
 }
 
 .form-status {
   margin: 0 0 16px;
   padding: 12px 14px;
-  border-radius: 10px;
-  border: 1px solid #F3C4BF;
-  background: var(--error-bg);
-  color: #8F1D16;
+  border-radius: 8px;
+  border: 1px solid #E7B4B4;
+  background: #FDECEC;
+  color: var(--erro);
   font-size: 14.5px;
   font-weight: 600;
   line-height: 1.45;
@@ -864,17 +802,18 @@ html.intro-lock body {
 .field label {
   display: block;
   margin-bottom: 6px;
-  color: var(--ink);
+  color: var(--azul);
+  font-family: var(--font-body);
   font-size: 14.5px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.3;
 }
 
 .optional {
   margin-left: 2px;
-  color: var(--muted);
+  color: var(--texto-suave);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 400;
 }
 
 .field input[type="text"],
@@ -882,19 +821,20 @@ html.intro-lock body {
 .field input[type="tel"],
 .field select {
   width: 100%;
+  min-height: 46px;
   height: 48px;
   padding: 0 14px;
-  border: 1.5px solid #D5D1CE;
-  border-radius: var(--radius-sm);
-  background-color: var(--white);
-  color: var(--ink);
+  border: 1.5px solid var(--borda);
+  border-radius: 8px;
+  background-color: var(--branco);
+  color: var(--azul-escuro);
   font-size: 16px;
   line-height: 1.2;
   transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
 }
 
 .field input::placeholder {
-  color: #85878A;
+  color: #667191;
   opacity: 1;
 }
 
@@ -902,21 +842,21 @@ html.intro-lock body {
 .field input[type="email"]:hover,
 .field input[type="tel"]:hover,
 .field select:hover {
-  border-color: #B9B3AF;
+  border-color: var(--azul);
 }
 
 .field input:focus,
 .field select:focus {
   outline: none;
-  border-color: var(--orange);
-  box-shadow: 0 0 0 3px rgba(232, 80, 43, 0.18);
+  border-color: var(--azul);
+  box-shadow: 0 0 0 3px var(--foco-verde);
 }
 
 .field select {
   padding-right: 40px;
   appearance: none;
   -webkit-appearance: none;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%233A3B3D' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5 6 6.5l5-5' fill='none' stroke='%230F2260' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 14px center;
   background-size: 12px 8px;
@@ -925,19 +865,19 @@ html.intro-lock body {
 
 .field.has-error input,
 .field.has-error select {
-  border-color: var(--error);
-  background-color: #FFFBFB;
+  border-color: var(--erro);
+  background-color: #FFFAFA;
 }
 
 .field.has-error input:focus,
 .field.has-error select:focus {
-  border-color: var(--error);
-  box-shadow: 0 0 0 3px rgba(179, 38, 30, 0.16);
+  border-color: var(--erro);
+  box-shadow: 0 0 0 3px rgba(198, 40, 40, 0.2);
 }
 
 .field-error {
   margin: 6px 0 0;
-  color: var(--error);
+  color: var(--erro);
   font-size: 13.5px;
   font-weight: 600;
   line-height: 1.35;
@@ -954,24 +894,25 @@ html.intro-lock body {
   align-items: flex-start;
   gap: 10px;
   margin-bottom: 0;
-  color: var(--ink-soft);
+  color: var(--texto-suave);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 400;
   line-height: 1.45;
   cursor: pointer;
 }
 
-.consent-label input[type="checkbox"] {
+.consent-label input[type="checkbox"],
+.consent-label input[type="radio"] {
   flex: 0 0 auto;
   width: 20px;
   height: 20px;
   margin: 1px 0 0;
-  accent-color: var(--orange-btn);
+  accent-color: var(--azul);
   cursor: pointer;
 }
 
 .field.has-error .consent-label input[type="checkbox"] {
-  outline: 2px solid var(--error);
+  outline: 2px solid var(--erro);
   outline-offset: 2px;
 }
 
@@ -981,15 +922,15 @@ html.intro-lock body {
   border: 0;
   border-radius: 3px;
   background: none;
-  color: var(--orange-btn);
+  color: var(--azul);
   font: inherit;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 .inline-link:hover {
-  color: var(--orange-ink);
+  color: var(--azul-escuro);
 }
 
 /* Honeypot */
@@ -1012,14 +953,15 @@ html.intro-lock body {
   margin-top: 18px;
   padding: 0 20px;
   font-size: 17px;
+  border-radius: 10px;
 }
 
 .btn-spinner {
   display: none;
   width: 18px;
   height: 18px;
-  border: 2.5px solid rgba(255, 255, 255, 0.4);
-  border-top-color: var(--white);
+  border: 2.5px solid rgba(15, 34, 96, 0.3);
+  border-top-color: var(--azul-escuro);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -1040,7 +982,7 @@ html.intro-lock body {
   justify-content: center;
   gap: 6px;
   margin: 12px 0 0;
-  color: var(--muted);
+  color: var(--texto-suave);
   font-size: 13px;
   line-height: 1.4;
   text-align: center;
@@ -1049,7 +991,7 @@ html.intro-lock body {
 .form-privacy-note svg {
   flex: 0 0 auto;
   margin-top: 1px;
-  color: var(--gray-logo);
+  color: var(--azul);
 }
 
 /* Confirmação de inscrição */
@@ -1079,9 +1021,9 @@ html.intro-lock body {
   height: 68px;
   margin: 0 auto 18px;
   border-radius: 50%;
-  border: 1px solid #CDE8D6;
-  background: var(--success-bg);
-  color: var(--success);
+  border: 2px solid #8ED99A;
+  background: #EAFBEC;
+  color: var(--verde-escuro);
 }
 
 .success-panel:not([hidden]) .success-icon {
@@ -1090,9 +1032,9 @@ html.intro-lock body {
 
 .success-panel h3 {
   margin: 0 0 10px;
-  color: var(--ink);
+  color: var(--azul-escuro);
   font-size: 30px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
 }
@@ -1100,7 +1042,7 @@ html.intro-lock body {
 .success-panel p {
   max-width: 40ch;
   margin: 0 auto 10px;
-  color: var(--ink-soft);
+  color: var(--texto-suave);
   font-size: 17px;
   line-height: 1.55;
 }
@@ -1114,10 +1056,10 @@ html.intro-lock body {
   margin-top: 6px;
   padding: 8px 16px;
   border-radius: 999px;
-  background: var(--cream);
-  color: var(--orange-ink);
+  background: var(--cinza-placa);
+  color: var(--azul-escuro);
   font-size: 15.5px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .success-panel .success-note {
@@ -1125,12 +1067,10 @@ html.intro-lock body {
   font-size: 15px;
 }
 
-/* =========================================================
-   O que você vai aprender
-   ========================================================= */
+/* O que você vai aprender */
 
 .learn {
-  background: var(--white);
+  background: var(--azul);
 }
 
 .learn-grid {
@@ -1141,10 +1081,10 @@ html.intro-lock body {
 
 .learn-card {
   padding: 30px 28px 32px;
-  border-radius: 20px;
-  border: 1px solid #F0E3DD;
-  background: var(--white);
-  box-shadow: 0 10px 30px rgba(58, 59, 61, 0.05);
+  border-radius: 14px;
+  border: 3px solid var(--cinza-placa);
+  background: var(--branco);
+  box-shadow: var(--shadow-soft);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -1158,10 +1098,10 @@ html.intro-lock body {
 .learn-number {
   padding: 5px 10px;
   border-radius: 8px;
-  background: var(--cream);
-  color: var(--orange-ink);
+  background: var(--azul);
+  color: var(--branco);
   font-size: 13.5px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.08em;
 }
 
@@ -1170,9 +1110,9 @@ html.intro-lock body {
   place-items: center;
   width: 50px;
   height: 50px;
-  border-radius: 14px;
-  background: var(--cream);
-  color: var(--orange);
+  border-radius: 12px;
+  background: var(--cinza-placa);
+  color: var(--azul);
   transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.28s ease;
 }
 
@@ -1183,9 +1123,9 @@ html.intro-lock body {
 
 .learn-card h3 {
   margin: 0 0 10px;
-  color: var(--ink);
+  color: var(--azul-escuro);
   font-size: 1.32rem;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.25;
   letter-spacing: -0.01em;
   text-wrap: balance;
@@ -1193,17 +1133,15 @@ html.intro-lock body {
 
 .learn-card p {
   margin: 0;
-  color: var(--ink-soft);
+  color: var(--texto-suave);
   font-size: 16px;
   line-height: 1.6;
 }
 
-/* =========================================================
-   Para quem é
-   ========================================================= */
+/* Para quem é */
 
 .audience {
-  background: var(--cream);
+  background: var(--azul);
 }
 
 .audience-grid {
@@ -1219,10 +1157,10 @@ html.intro-lock body {
   align-items: flex-start;
   gap: 20px;
   padding: 34px 32px;
-  border-radius: 22px;
-  border: 1px solid rgba(232, 80, 43, 0.06);
-  background: var(--white);
-  box-shadow: 0 14px 34px rgba(58, 59, 61, 0.06);
+  border-radius: 14px;
+  border: 3px solid var(--cinza-placa);
+  background: var(--branco);
+  box-shadow: var(--shadow-soft);
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
 }
 
@@ -1232,9 +1170,9 @@ html.intro-lock body {
   flex: 0 0 auto;
   width: 56px;
   height: 56px;
-  border-radius: 16px;
-  background: var(--cream);
-  color: var(--orange);
+  border-radius: 14px;
+  background: var(--cinza-placa);
+  color: var(--azul);
   transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.28s ease;
 }
 
@@ -1245,26 +1183,24 @@ html.intro-lock body {
 
 .audience-card h3 {
   margin: 2px 0 8px;
-  color: var(--ink);
+  color: var(--azul-escuro);
   font-size: 1.4rem;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.012em;
 }
 
 .audience-card p {
   margin: 0;
-  color: var(--ink-soft);
+  color: var(--texto-suave);
   font-size: 16px;
   line-height: 1.6;
 }
 
-/* =========================================================
-   Quem apresenta
-   ========================================================= */
+/* Quem apresenta */
 
 .presenter {
-  background: var(--white);
+  background: var(--azul);
 }
 
 .presenter-grid {
@@ -1282,19 +1218,15 @@ html.intro-lock body {
   aspect-ratio: 4 / 3;
   padding: 28px;
   overflow: hidden;
-  border-radius: var(--radius-lg);
-  border: 1px solid rgba(232, 80, 43, 0.12);
-  background:
-    radial-gradient(circle at 88% 12%, rgba(232, 80, 43, 0.14), transparent 38%),
-    linear-gradient(145deg, var(--cream), #FDE2D7);
+  border-radius: 14px;
+  border: 3px solid var(--cinza-placa);
+  background: var(--azul);
+  box-shadow: var(--shadow-soft);
 }
 
 .presenter-logo {
-  width: 164px;
-  padding: 8px;
-  border-radius: 16px;
-  background: var(--white);
-  box-shadow: 0 10px 26px rgba(58, 59, 61, 0.08);
+  width: var(--logo-width);
+  height: auto;
   animation: logoFloat 5.5s ease-in-out infinite;
 }
 
@@ -1309,7 +1241,7 @@ html.intro-lock body {
 .presenter-copy p {
   max-width: 58ch;
   margin: 0 0 14px;
-  color: var(--ink-soft);
+  color: var(--texto-claro);
   font-size: 17px;
   line-height: 1.7;
 }
@@ -1318,13 +1250,11 @@ html.intro-lock body {
   margin-bottom: 0;
 }
 
-/* =========================================================
-   Chamada final
-   ========================================================= */
+/* Chamada final */
 
 .final-cta {
-  background: var(--cream);
-  padding: 88px 0;
+  background: var(--azul);
+  padding: 24px 0 88px;
 }
 
 .cta-card {
@@ -1335,23 +1265,10 @@ html.intro-lock body {
   gap: 36px;
   overflow: hidden;
   padding: 44px 48px;
-  border-radius: 26px;
-  border: 1px solid rgba(232, 80, 43, 0.08);
-  background: var(--white);
-  box-shadow: 0 20px 50px rgba(58, 59, 61, 0.09);
-}
-
-.cta-card::before {
-  content: "";
-  position: absolute;
-  top: -80px;
-  right: -80px;
-  width: 280px;
-  height: 280px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(232, 80, 43, 0.11), transparent 68%);
-  pointer-events: none;
-  animation: orbDrift 10s ease-in-out infinite alternate;
+  border-radius: 14px;
+  border: 3px solid var(--cinza-placa);
+  background: var(--branco);
+  box-shadow: var(--shadow-card);
 }
 
 .cta-copy {
@@ -1359,18 +1276,22 @@ html.intro-lock body {
   max-width: 640px;
 }
 
-.cta-copy .eyebrow {
+.cta-card .eyebrow {
   margin-bottom: 14px;
+  border-color: var(--borda);
+  background: var(--cinza-placa);
+  color: var(--azul);
 }
 
 .cta-copy h2 {
   margin: 0 0 10px;
+  color: var(--azul-escuro);
   font-size: clamp(1.9rem, 3vw, 2.5rem);
 }
 
 .cta-copy p {
   margin: 0;
-  color: var(--ink-soft);
+  color: var(--texto-suave);
   font-size: 1.05rem;
   line-height: 1.6;
 }
@@ -1380,14 +1301,12 @@ html.intro-lock body {
   animation: ctaPulse 3.2s ease-in-out infinite;
 }
 
-/* =========================================================
-   Rodapé
-   ========================================================= */
+/* Rodapé */
 
 .site-footer {
   padding: 34px 0 38px;
-  border-top: 1px solid var(--line);
-  background: var(--white);
+  border-top: 1px solid rgba(255, 255, 255, 0.22);
+  background: var(--azul);
 }
 
 .footer-inner {
@@ -1398,23 +1317,12 @@ html.intro-lock body {
   gap: 20px 32px;
 }
 
-.footer-brand {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-
-.footer-logo {
-  width: 96px;
-  flex: 0 0 auto;
-}
-
 .footer-brand p {
   margin: 0;
-  color: var(--ink-soft);
+  color: var(--branco);
   font-size: 14px;
-  font-weight: 600;
-  line-height: 1.5;
+  font-weight: 400;
+  line-height: 1.55;
 }
 
 .footer-meta {
@@ -1427,7 +1335,7 @@ html.intro-lock body {
 
 .footer-meta p {
   margin: 0;
-  color: var(--muted);
+  color: var(--branco);
   font-size: 13.5px;
 }
 
@@ -1436,22 +1344,27 @@ html.intro-lock body {
   border: 0;
   border-radius: 3px;
   background: none;
-  color: var(--ink);
+  color: var(--branco);
   font-size: 14.5px;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: underline;
-  text-decoration-color: rgba(201, 63, 28, 0.45);
+  text-decoration-color: var(--branco);
   text-underline-offset: 3px;
 }
 
 .footer-link:hover {
-  color: var(--orange-btn);
-  text-decoration-color: currentColor;
+  color: var(--branco);
+  text-decoration-thickness: 2px;
 }
 
-/* =========================================================
-   Modal: Política de Privacidade
-   ========================================================= */
+.footer-logo {
+  width: var(--logo-width);
+  height: auto;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+/* Modal: Política de Privacidade */
 
 .privacy-dialog {
   width: min(720px, calc(100% - 32px));
@@ -1460,11 +1373,11 @@ html.intro-lock body {
   padding: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border: 0;
-  border-radius: 22px;
-  background: var(--white);
-  color: var(--ink);
-  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.28);
+  border: 3px solid var(--cinza-placa);
+  border-radius: 14px;
+  background: var(--branco);
+  color: var(--azul-escuro);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.38);
 }
 
 .privacy-dialog[open] {
@@ -1472,7 +1385,7 @@ html.intro-lock body {
 }
 
 .privacy-dialog::backdrop {
-  background: rgba(58, 59, 61, 0.6);
+  background: rgba(15, 34, 96, 0.72);
 }
 
 .privacy-dialog[open]::backdrop {
@@ -1488,14 +1401,21 @@ html.intro-lock body {
   justify-content: space-between;
   gap: 16px;
   padding: 26px 30px 18px;
-  border-bottom: 1px solid var(--line);
-  background: var(--white);
+  border-bottom: 1px solid var(--cinza-placa);
+  background: var(--branco);
+}
+
+.privacy-header .eyebrow {
+  border-color: var(--borda);
+  background: var(--cinza-placa);
+  color: var(--azul);
 }
 
 .privacy-header h2 {
   margin: 8px 0 0;
+  color: var(--azul-escuro);
   font-size: 1.75rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.15;
   letter-spacing: -0.02em;
 }
@@ -1509,14 +1429,14 @@ html.intro-lock body {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--cream);
-  color: var(--ink);
+  background: var(--cinza-placa);
+  color: var(--azul-escuro);
   transition: background-color 0.18s ease, color 0.18s ease;
 }
 
 .icon-btn:hover {
-  background: #FADFD4;
-  color: var(--orange-btn);
+  background: #DDE0E6;
+  color: var(--azul);
 }
 
 .privacy-body {
@@ -1525,9 +1445,9 @@ html.intro-lock body {
 
 .privacy-body h3 {
   margin: 22px 0 8px;
-  color: var(--ink);
+  color: var(--azul-escuro);
   font-size: 1.05rem;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1.3;
 }
 
@@ -1537,7 +1457,7 @@ html.intro-lock body {
 
 .privacy-body p {
   margin: 0 0 10px;
-  color: var(--ink-soft);
+  color: var(--texto-suave);
   font-size: 15.5px;
   line-height: 1.65;
 }
@@ -1545,9 +1465,10 @@ html.intro-lock body {
 .marker {
   padding: 1px 4px;
   border-radius: 4px;
-  background: #FFF0E8;
-  color: var(--orange-ink);
+  background: #FFF1E6;
+  color: #8F3A00;
   font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--laranja);
 }
 
 .privacy-footer {
@@ -1556,44 +1477,41 @@ html.intro-lock body {
   display: flex;
   justify-content: flex-end;
   padding: 14px 30px 22px;
-  border-top: 1px solid #F6EEE9;
-  background: var(--white);
+  border-top: 1px solid var(--cinza-placa);
+  background: var(--branco);
 }
 
-/* =========================================================
-   Responsivo
-   ========================================================= */
+/* Responsivo */
 
 @media (hover: hover) {
   .learn-card:hover {
     transform: translateY(-3px);
-    box-shadow: 0 16px 38px rgba(58, 59, 61, 0.09);
+    box-shadow: 0 18px 40px rgba(5, 15, 60, 0.32);
   }
 
   .learn-card:hover .learn-icon {
     transform: translateY(-2px) rotate(-6deg) scale(1.06);
-    background: #FCE2D8;
+    background: #DCE3F5;
   }
 
   .audience-card:hover {
     transform: translateY(-4px);
-    border-color: rgba(232, 80, 43, 0.16);
-    box-shadow: 0 20px 44px rgba(58, 59, 61, 0.11);
+    border-color: var(--borda);
+    box-shadow: 0 20px 44px rgba(5, 15, 60, 0.36);
   }
 
   .audience-card:hover .audience-icon {
     transform: rotate(-5deg) scale(1.06);
-    background: #FCE2D8;
+    background: #DCE3F5;
   }
 
   .event-card:hover {
     transform: translateY(-2px);
-    box-shadow: 0 18px 42px rgba(58, 59, 61, 0.12);
+    box-shadow: 0 18px 42px rgba(5, 15, 60, 0.34);
   }
 
   .event-card:hover .event-date {
     transform: rotate(-3deg) scale(1.04);
-    box-shadow: 0 10px 22px rgba(201, 63, 28, 0.28);
   }
 
   .btn-primary:hover::after {
@@ -1603,7 +1521,7 @@ html.intro-lock body {
 
 @media (max-width: 980px) {
   .hero {
-    padding: 40px 0 76px;
+    padding: 36px 0 76px;
   }
 
   .hero-grid {
@@ -1621,7 +1539,7 @@ html.intro-lock body {
   }
 
   .hero h1 {
-    font-size: clamp(2.2rem, 6.2vw, 3.1rem);
+    font-size: clamp(2.6rem, 7.4vw, 3.8rem);
   }
 
   .event-card {
@@ -1670,7 +1588,7 @@ html.intro-lock body {
   }
 
   .final-cta {
-    padding: 72px 0;
+    padding: 16px 0 72px;
   }
 }
 
@@ -1681,19 +1599,29 @@ html.intro-lock body {
   }
 
   .footer-inner {
-    align-items: flex-start;
     flex-direction: column;
+    align-items: center;
+    text-align: center;
   }
 
   .footer-meta {
-    justify-content: flex-start;
+    justify-content: center;
     flex-direction: column;
-    align-items: flex-start;
+    align-items: center;
     gap: 10px;
+  }
+
+  .footer-logo {
+    margin-left: 0;
+    width: 96px;
   }
 }
 
 @media (max-width: 560px) {
+  :root {
+    --logo-width: 96px;
+  }
+
   .container {
     padding-inline: 18px;
   }
@@ -1703,16 +1631,11 @@ html.intro-lock body {
   }
 
   .site-header {
-    padding: 8px 0 2px;
-  }
-
-  .logo {
-    width: 108px;
-    margin: -6px 0 -8px -5px;
+    padding: 16px 0 4px;
   }
 
   .hero {
-    padding: 30px 0 60px;
+    padding: 26px 0 60px;
   }
 
   .hero-grid {
@@ -1727,16 +1650,15 @@ html.intro-lock body {
 
   .hero h1 {
     margin-bottom: 16px;
-    font-size: clamp(2.05rem, 9.4vw, 2.55rem);
+    font-size: clamp(2.35rem, 11vw, 3rem);
   }
 
   .hero-subtitle {
-    font-size: 1.04rem;
+    font-size: 1.5rem;
   }
 
   .form-card {
-    padding: 26px 20px 22px;
-    border-radius: 20px;
+    padding: 30px 20px 24px;
   }
 
   .form-head h2 {
@@ -1822,7 +1744,7 @@ html.intro-lock body {
   .audience-icon {
     width: 48px;
     height: 48px;
-    border-radius: 14px;
+    border-radius: 12px;
   }
 
   .audience-icon svg {
@@ -1836,7 +1758,6 @@ html.intro-lock body {
 
   .presenter-brand-card {
     padding: 22px;
-    border-radius: 20px;
   }
 
   .presenter-copy p {
@@ -1844,12 +1765,11 @@ html.intro-lock body {
   }
 
   .final-cta {
-    padding: 56px 0;
+    padding: 8px 0 56px;
   }
 
   .cta-card {
     padding: 28px 22px 30px;
-    border-radius: 22px;
     gap: 24px;
   }
 
@@ -1865,14 +1785,8 @@ html.intro-lock body {
     padding: 28px 0 30px;
   }
 
-  .footer-brand {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .footer-logo {
-    width: 90px;
+  .footer-brand p {
+    font-size: 13.5px;
   }
 
   .privacy-header {
@@ -1914,21 +1828,17 @@ html.intro-lock body {
   }
 
   .intro-screen,
-  .intro-screen::before,
   .intro-mark,
   .btn-spinner,
   .logo,
   .hero-copy,
   .event-card,
   .form-card,
-  .hero::before,
-  .hero h1 .highlight,
   .eyebrow-dot::after,
   .form-status:not([hidden]),
   .success-panel:not([hidden]),
   .success-panel:not([hidden]) .success-icon,
   .presenter-logo,
-  .cta-card::before,
   .cta-card .btn-large,
   .privacy-dialog[open],
   .privacy-dialog[open]::backdrop {

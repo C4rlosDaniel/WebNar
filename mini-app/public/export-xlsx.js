@@ -1,5 +1,5 @@
 /* =========================================================
-   Webinar MyFly — gerador de planilha Excel (.xlsx)
+   Webinar AGR — gerador de planilha Excel (.xlsx)
    Office Open XML mínimo, sem dependências externas.
    Cabeçalho laranja (#E8502B) com texto branco; linhas em
    branco e laranja claro; bordas suaves; colunas ajustadas.

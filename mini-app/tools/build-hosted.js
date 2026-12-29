@@ -107,10 +107,13 @@ function build() {
     fs.copyFileSync(source, path.join(OUT_DIR, file));
   }
 
-  const logoSrc = path.join(PUBLIC_DIR, 'assets', 'logo-myfly.png');
-  if (!fs.existsSync(logoSrc)) fail('Logo não encontrado: public/assets/logo-myfly.png');
+  const logoSrc = path.join(PUBLIC_DIR, 'assets', 'logo-agr.webp');
+  if (!fs.existsSync(logoSrc)) fail('Logo não encontrado: public/assets/logo-agr.webp');
   fs.mkdirSync(path.join(OUT_DIR, 'assets'), { recursive: true });
-  fs.copyFileSync(logoSrc, path.join(OUT_DIR, 'assets', 'logo-myfly.png'));
+  fs.copyFileSync(logoSrc, path.join(OUT_DIR, 'assets', 'logo-agr.webp'));
+  const faviconSrc = path.join(PUBLIC_DIR, 'assets', 'favicon.svg');
+  if (!fs.existsSync(faviconSrc)) fail('Favicon não encontrado: public/assets/favicon.svg');
+  fs.copyFileSync(faviconSrc, path.join(OUT_DIR, 'assets', 'favicon.svg'));
 
   fs.mkdirSync(path.join(OUT_DIR, 'vendor'), { recursive: true });
   fs.copyFileSync(SUPABASE_UMD, path.join(OUT_DIR, 'vendor', 'supabase.js'));

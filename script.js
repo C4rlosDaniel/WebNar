@@ -1,5 +1,5 @@
 /* =========================================================
-   Webinar MyFly — interações da landing page
+   Webinar AGR — interações da landing page
    - Contagem regressiva para 06/01/2027, 17h (America/Sao_Paulo)
    - Validação e envio do formulário de inscrição
    - Modal da Política de Privacidade e rolagem da chamada final
@@ -169,7 +169,7 @@
       if (grid) grid.hidden = true;
       if (title) title.hidden = true;
       if (ended) ended.hidden = false;
-      root.setAttribute('aria-label', 'O Webinar MyFly já começou.');
+      root.setAttribute('aria-label', 'O Webinar AGR já começou.');
       if (timerId !== null) {
         window.clearInterval(timerId);
         timerId = null;
@@ -534,8 +534,8 @@
       var firstName = cleanName ? cleanName.split(' ')[0] : '';
       if (successGreeting) {
         successGreeting.textContent = firstName
-          ? 'Tudo certo, ' + firstName + '! Sua vaga no Webinar MyFly está garantida.'
-          : 'Sua vaga no Webinar MyFly está garantida.';
+          ? 'Tudo certo, ' + firstName + '! Sua vaga no Webinar AGR está garantida.'
+          : 'Sua vaga no Webinar AGR está garantida.';
       }
       successPanel.hidden = false;
       successPanel.focus({ preventScroll: true });
@@ -713,7 +713,7 @@
       if (!endpoint) {
         showFormStatus('As inscrições ainda não estão disponíveis. Tente novamente mais tarde.', true);
         if (window.console && console.warn) {
-          console.warn('Webinar MyFly: configure supabaseUrl, supabasePublishableKey e functionName em script.js.');
+          console.warn('Webinar AGR: configure supabaseUrl, supabasePublishableKey e functionName em script.js.');
         }
         return;
       }
