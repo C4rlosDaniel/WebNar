@@ -1083,75 +1083,88 @@ html.intro-lock body {
   display: none;
 }
 
-/* O que você vai aprender */
+/* O que vamos ver hoje (foco do webinar) */
 
-.learn {
-  background: var(--azul);
+.focus-agenda {
+  background: #F5F7FC;
 }
 
-.learn-grid {
+.focus-agenda .focus-head {
+  margin-bottom: 34px;
+}
+
+.focus-agenda .focus-eyebrow {
+  margin: 0 0 12px;
+  color: #0A7D24;
+  font-family: "Poppins", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.focus-agenda .focus-title {
+  margin: 0;
+  color: #17286B;
+  font-family: "Anton", sans-serif;
+  font-size: clamp(2rem, 4.8vw, 3.4rem);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.focus-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 24px;
 }
 
-.learn-card {
-  padding: 30px 28px 32px;
-  border-radius: 14px;
-  border: 3px solid var(--cinza-placa);
-  background: var(--branco);
-  box-shadow: var(--shadow-soft);
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
+.focus-card {
+  background: #FFFFFF;
+  border-radius: 16px;
+  border-top: 8px solid #22D33A;
+  padding: 28px 28px 30px;
+  box-shadow: 0 8px 24px rgba(23, 40, 107, 0.06);
 }
 
-.learn-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 22px;
+.focus-number {
+  display: block;
+  margin: 0 0 18px;
+  color: #1F3D9E;
+  font-family: "Anton", sans-serif;
+  font-size: clamp(2.4rem, 4vw, 3.5rem);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.01em;
 }
 
-.learn-number {
-  padding: 5px 10px;
-  border-radius: 8px;
-  background: var(--azul);
-  color: var(--branco);
-  font-size: 13.5px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-}
-
-.learn-icon {
-  display: grid;
-  place-items: center;
-  width: 50px;
-  height: 50px;
-  border-radius: 12px;
-  background: var(--cinza-placa);
-  color: var(--azul);
-  transition: transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.28s ease;
-}
-
-.learn-icon svg {
-  width: 26px;
-  height: 26px;
-}
-
-.learn-card h3 {
+.focus-card-title {
   margin: 0 0 10px;
-  color: var(--azul-escuro);
-  font-size: 1.32rem;
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
+  color: #17286B;
+  font-family: "Poppins", sans-serif;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
-.learn-card p {
+.focus-card-text {
   margin: 0;
-  color: var(--texto-suave);
+  color: #17286B;
+  font-family: "Poppins", sans-serif;
   font-size: 16px;
-  line-height: 1.6;
+  font-weight: 400;
+  line-height: 1.65;
+}
+
+.focus-highlight {
+  margin: 34px 0 0;
+  color: #17286B;
+  font-family: "Poppins", sans-serif;
+  font-size: clamp(1.1rem, 2.2vw, 1.55rem);
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: left;
 }
 
 /* Para quem é */
@@ -1570,7 +1583,7 @@ html.intro-lock body {
     margin-bottom: 42px;
   }
 
-  .learn-grid {
+  .focus-grid {
     grid-template-columns: minmax(0, 1fr);
     max-width: 640px;
     margin-inline: auto;

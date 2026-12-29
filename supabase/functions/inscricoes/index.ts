@@ -248,7 +248,7 @@ function buildEmailHtml(params: {
     ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;">
                 <tr>
                   <td>
-                    <a href="${escapeHtml(params.webinarUrl)}" target="_blank" rel="noopener" style="display:inline-block;background-color:#e8502b;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;padding:12px 22px;border-radius:8px;">Acessar o webinar</a>
+                    <a href="${escapeHtml(params.webinarUrl)}" target="_blank" rel="noopener" style="display:inline-block;background-color:#1F3D9E;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;padding:12px 22px;border-radius:8px;">Acessar o webinar</a>
                   </td>
                 </tr>
               </table>`
@@ -259,32 +259,57 @@ function buildEmailHtml(params: {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Inscrição confirmada — Webinar AGR</title>
+<title>Inscrição confirmada - Webinar AGR</title>
 </head>
 <body style="margin:0;padding:0;background-color:#f4f4f4;">
-  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f4f4f4;">Sua vaga no Webinar AGR está garantida. ${data}</div>
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f4f4f4;">Sua vaga no Webinar AGR está garantida. O imposto vai mudar, seu sistema também.</div>
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f4f4;padding:24px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background-color:#ffffff;border:1px solid #e6e6e6;border-radius:12px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#13213f;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background-color:#ffffff;border:1px solid #e6e6e6;border-radius:12px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#17286B;">
           <tr>
-            <td style="background-color:#e8502b;padding:22px 28px;color:#ffffff;font-size:20px;font-weight:bold;letter-spacing:0.2px;">Webinar AGR</td>
+            <td style="background-color:#1F3D9E;padding:22px 28px;color:#ffffff;font-size:20px;font-weight:bold;letter-spacing:0.2px;border-bottom:4px solid #22D33A;">Webinar AGR</td>
           </tr>
           <tr>
             <td style="padding:28px 28px 24px;">
-              <h1 style="margin:0 0 16px;font-size:23px;line-height:1.25;color:#13213f;">Inscrição confirmada!</h1>
-              <p style="margin:0 0 12px;font-size:15px;line-height:1.6;">Olá, ${nome}!</p>
-              <p style="margin:0 0 18px;font-size:15px;line-height:1.6;">Sua vaga no <strong>Webinar AGR</strong> está garantida. Anote na agenda:</p>
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;">
+              <h1 style="margin:0 0 16px;font-size:24px;line-height:1.25;color:#17286B;">Inscrição confirmada!</h1>
+              <p style="margin:0 0 12px;font-size:15px;line-height:1.6;color:#17286B;">Olá, ${nome}!</p>
+              <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#17286B;">Sua vaga no <strong>Webinar AGR</strong> está garantida. O imposto vai mudar, seu sistema também, e neste encontro você vai entender como se preparar.</p>
+
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 22px;">
                 <tr>
-                  <td style="background-color:#fff4f0;border-left:4px solid #e8502b;border-radius:8px;padding:14px 16px;font-size:15px;line-height:1.5;color:#13213f;">
-                    <strong>Data e horário</strong><br>${data}
+                  <td style="background-color:#F5F7FC;border-left:4px solid #22D33A;border-radius:8px;padding:14px 16px;font-size:15px;line-height:1.6;color:#17286B;">
+                    <strong style="color:#1F3D9E;">Data e horário</strong><br>${data}
                   </td>
                 </tr>
               </table>
+
+              <p style="margin:0 0 14px;font-size:16px;line-height:1.4;color:#17286B;font-weight:bold;">O que vamos ver</p>
+
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 8px;">
+                <tr>
+                  <td style="padding:12px 0;border-top:1px solid #e8ecf5;">
+                    <p style="margin:0 0 4px;font-size:13px;font-weight:bold;color:#1F3D9E;letter-spacing:0.04em;">01. A reforma em 2027</p>
+                    <p style="margin:0;font-size:14px;line-height:1.6;color:#17286B;">O que muda nos tributos sobre o consumo e quais são as datas.</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:12px 0;border-top:1px solid #e8ecf5;">
+                    <p style="margin:0 0 4px;font-size:13px;font-weight:bold;color:#1F3D9E;letter-spacing:0.04em;">02. Documentos fiscais</p>
+                    <p style="margin:0;font-size:14px;line-height:1.6;color:#17286B;">O que passa a aparecer nas notas e quando isso vale para cada regime.</p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:12px 0 16px;border-top:1px solid #e8ecf5;border-bottom:1px solid #e8ecf5;">
+                    <p style="margin:0 0 4px;font-size:13px;font-weight:bold;color:#1F3D9E;letter-spacing:0.04em;">03. Emissão no Hiper</p>
+                    <p style="margin:0;font-size:14px;line-height:1.6;color:#17286B;">Demonstração ao vivo no sistema, do cadastro à nota emitida.</p>
+                  </td>
+                </tr>
+              </table>
+
               ${botao}
-              <p style="margin:0 0 14px;font-size:15px;line-height:1.6;">Se precisar falar com a equipe, responda este e-mail ou escreva para <a href="${replyToHref}" style="color:#e8502b;">${replyTo}</a>.</p>
-              <p style="margin:0;font-size:15px;line-height:1.6;">Até o webinar!<br><strong>Equipe AGR</strong></p>
+              <p style="margin:18px 0 14px;font-size:15px;line-height:1.6;color:#17286B;">Anote na sua agenda. Se precisar falar com a equipe, responda este e-mail ou escreva para <a href="${replyToHref}" style="color:#1F3D9E;text-decoration:underline;">${replyTo}</a>.</p>
+              <p style="margin:0;font-size:15px;line-height:1.6;color:#17286B;">Até o webinar!<br><strong>Equipe AGR</strong></p>
             </td>
           </tr>
           <tr>
@@ -305,18 +330,32 @@ function buildEmailText(params: {
   webinarUrl: string | null;
 }): string {
   const linhas = [
+    'Inscrição confirmada!',
+    '',
     `Olá, ${params.primeiroNome}!`,
     '',
-    'Sua vaga no Webinar AGR está garantida.',
+    'Sua vaga no Webinar AGR está garantida. O imposto vai mudar, seu sistema também, e neste encontro você vai entender como se preparar.',
     '',
-    `Data e horário: ${params.dataLonga}`,
+    'Data e horário',
+    params.dataLonga,
+    '',
+    'O que vamos ver',
+    '',
+    '01. A reforma em 2027',
+    'O que muda nos tributos sobre o consumo e quais são as datas.',
+    '',
+    '02. Documentos fiscais',
+    'O que passa a aparecer nas notas e quando isso vale para cada regime.',
+    '',
+    '03. Emissão no Hiper',
+    'Demonstração ao vivo no sistema, do cadastro à nota emitida.',
   ];
   if (params.webinarUrl) {
     linhas.push('', `Acessar o webinar: ${params.webinarUrl}`);
   }
   linhas.push(
     '',
-    `Se precisar falar com a equipe, responda este e-mail ou escreva para ${params.replyTo}.`,
+    `Anote na sua agenda. Se precisar falar com a equipe, responda este e-mail ou escreva para ${params.replyTo}.`,
     '',
     'Até o webinar!',
     'Equipe AGR',
@@ -427,7 +466,10 @@ async function enviarEmailConfirmacao(params: EmailParams): Promise<EmailSendRes
   const evento = await fetchEvento(params.supabaseUrl);
   const dataLonga = formatEventoLongo(evento);
   const nome = cleanText(params.nome);
-  const primeiroNome = (nome.split(/\s+/)[0] || nome).slice(0, 60);
+  const primeiroNomeBruto = (nome.split(/\s+/)[0] || nome).slice(0, 60);
+  const primeiroNome = primeiroNomeBruto
+    ? primeiroNomeBruto.charAt(0).toUpperCase() + primeiroNomeBruto.slice(1).toLowerCase()
+    : 'Participante';
   const conteudo = { primeiroNome, dataLonga, replyTo, webinarUrl };
 
   try {
