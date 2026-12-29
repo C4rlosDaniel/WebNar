@@ -1,7 +1,8 @@
-// Webinar MyFly — endpoint público de inscrições
+// Webinar AGR — endpoint público de inscrições
 // Recebe o POST da landing page, valida, aplica as proteções anti-spam e grava
 // no Supabase pela função SQL registrar_inscricao usando a chave de serviço.
-// A chave de serviço nunca é enviada ao navegador.
+// Após uma inscrição nova, envia o e-mail de confirmação pelo Resend.
+// A chave de serviço e a chave do Resend nunca são enviadas ao navegador.
 
 const DEFAULT_ALLOWED_ORIGINS = [
   'http://127.0.0.1:5500',
@@ -29,7 +30,125 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HEX32_REGEX = /^[0-9a-f]{32}$/i;
 
+const RESEND_API_URL = 'https://api.resend.com/emails';
+const EMAIL_FROM_PADRAO = 'Webinar AGR <comercial@myfly.store>';
+const EMAIL_REPLY_TO_PADRAO = 'comercial@myfly.store';
+const EMAIL_TIMEOUT_MS = 6000;
+const EVENTO_SLUG_PADRAO = 'webinar-myfly-2026-12-25';
+const EVENTO_PADRAO: EventoInfo = { data: '2027-01-06', hora: '17:00' };
+const DIAS_SEMANA = [
+  'domingo',
+  'segunda-feira',
+  'terça-feira',
+  'quarta-feira',
+  'quinta-feira',
+  'sexta-feira',
+  'sábado',
+];
+const MESES = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+];
+
 type InscricaoBody = Record<string, unknown>;
+type EventoInfo = { data: string; hora: string };
+type EmailParams = {
+  nome: string;
+  email: string;
+  submissionId: string;
+  supabaseUrl: string;
+};
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function normalizeEventoConfig(data: unknown, hora: unknown): EventoInfo | null {
+  const dataLimpa = cleanText(data);
+  const horaLimpa = cleanText(hora);
+  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dataLimpa);
+  const timeMatch = /^([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/.exec(horaLimpa);
+  if (!dateMatch || !timeMatch) return null;
+  const ano = Number(dateMatch[1]);
+  const mes = Number(dateMatch[2]);
+  const dia = Number(dateMatch[3]);
+  const check = new Date(Date.UTC(ano, mes - 1, dia));
+  if (
+    check.getUTCFullYear() !== ano ||
+    check.getUTCMonth() !== mes - 1 ||
+    check.getUTCDate() !== dia
+  ) {
+    return null;
+  }
+  return {
+    data: `${dateMatch[1]}-${dateMatch[2]}-${dateMatch[3]}`,
+    hora: `${timeMatch[1]}:${timeMatch[2]}`,
+  };
+}
+
+async function fetchEvento(supabaseUrl: string): Promise<EventoInfo> {
+  const slug = (Deno.env.get('WEBINAR_EVENTO') || EVENTO_SLUG_PADRAO).trim();
+  if (!supabaseUrl || !slug) return EVENTO_PADRAO;
+  try {
+    const response = await fetch(
+      `${supabaseUrl}/rest/v1/evento_config?evento=eq.${encodeURIComponent(slug)}&select=data,hora&limit=1`,
+      {
+        headers: {
+          'apikey': serviceKey(),
+          'Authorization': `Bearer ${serviceKey()}`,
+          'Accept': 'application/json',
+        },
+        signal: AbortSignal.timeout(3000),
+      },
+    );
+    if (!response.ok) return EVENTO_PADRAO;
+    const rows = await response.json();
+    if (!Array.isArray(rows) || rows.length === 0) return EVENTO_PADRAO;
+    return normalizeEventoConfig(rows[0]?.data, rows[0]?.hora) || EVENTO_PADRAO;
+  } catch (_error) {
+    return EVENTO_PADRAO;
+  }
+}
+
+function formatHoraEvento(hora: string): string {
+  const horas = Number(hora.slice(0, 2));
+  const minutos = hora.slice(3, 5);
+  return minutos === '00' ? `${horas}h` : `${horas}h${minutos}`;
+}
+
+function formatEventoLongo(evento: EventoInfo): string {
+  const [ano, mes, dia] = evento.data.split('-').map(Number);
+  const check = new Date(Date.UTC(ano, mes - 1, dia));
+  const diaSemana = DIAS_SEMANA[check.getUTCDay()] || '';
+  return `${diaSemana}, ${dia} de ${MESES[mes - 1] || ''} de ${ano}, às ${formatHoraEvento(evento.hora)} (horário de Brasília)`;
+}
+
+function normalizeUrl(value: string | undefined): string | null {
+  const raw = String(value || '').trim();
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    if (url.protocol === 'https:' || url.protocol === 'http:') return url.toString();
+  } catch (_error) {
+    // URL inválida: ignora o botão.
+  }
+  return null;
+}
 
 function allowedOrigins(): string[] {
   const raw = Deno.env.get('ALLOWED_ORIGINS');
@@ -108,6 +227,157 @@ function serviceKey(): string {
     }
   }
   throw new Error('Chave de serviço do Supabase não configurada no ambiente da função.');
+}
+
+function buildEmailHtml(params: {
+  primeiroNome: string;
+  dataLonga: string;
+  replyTo: string;
+  webinarUrl: string | null;
+}): string {
+  const nome = escapeHtml(params.primeiroNome);
+  const data = escapeHtml(params.dataLonga);
+  const replyTo = escapeHtml(params.replyTo);
+  const replyToHref = escapeHtml(`mailto:${params.replyTo}`);
+  const botao = params.webinarUrl
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;">
+                <tr>
+                  <td>
+                    <a href="${escapeHtml(params.webinarUrl)}" target="_blank" rel="noopener" style="display:inline-block;background-color:#e8502b;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;padding:12px 22px;border-radius:8px;">Acessar o webinar</a>
+                  </td>
+                </tr>
+              </table>`
+    : '';
+
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inscrição confirmada — Webinar AGR</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f4f4f4;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f4f4f4;">Sua vaga no Webinar AGR está garantida. ${data}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f4f4f4;padding:24px 12px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:560px;background-color:#ffffff;border:1px solid #e6e6e6;border-radius:12px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;color:#13213f;">
+          <tr>
+            <td style="background-color:#e8502b;padding:22px 28px;color:#ffffff;font-size:20px;font-weight:bold;letter-spacing:0.2px;">Webinar AGR</td>
+          </tr>
+          <tr>
+            <td style="padding:28px 28px 24px;">
+              <h1 style="margin:0 0 16px;font-size:23px;line-height:1.25;color:#13213f;">Inscrição confirmada!</h1>
+              <p style="margin:0 0 12px;font-size:15px;line-height:1.6;">Olá, ${nome}!</p>
+              <p style="margin:0 0 18px;font-size:15px;line-height:1.6;">Sua vaga no <strong>Webinar AGR</strong> está garantida. Anote na agenda:</p>
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 20px;">
+                <tr>
+                  <td style="background-color:#fff4f0;border-left:4px solid #e8502b;border-radius:8px;padding:14px 16px;font-size:15px;line-height:1.5;color:#13213f;">
+                    <strong>Data e horário</strong><br>${data}
+                  </td>
+                </tr>
+              </table>
+              ${botao}
+              <p style="margin:0 0 14px;font-size:15px;line-height:1.6;">Se precisar falar com a equipe, responda este e-mail ou escreva para <a href="${replyToHref}" style="color:#e8502b;">${replyTo}</a>.</p>
+              <p style="margin:0;font-size:15px;line-height:1.6;">Até o webinar!<br><strong>Equipe AGR</strong></p>
+            </td>
+          </tr>
+          <tr>
+            <td style="background-color:#fafafa;border-top:1px solid #eeeeee;padding:16px 28px;color:#777777;font-size:12px;line-height:1.5;">Você recebeu este e-mail porque se inscreveu no Webinar AGR.</td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
+function buildEmailText(params: {
+  primeiroNome: string;
+  dataLonga: string;
+  replyTo: string;
+  webinarUrl: string | null;
+}): string {
+  const linhas = [
+    `Olá, ${params.primeiroNome}!`,
+    '',
+    'Sua vaga no Webinar AGR está garantida.',
+    '',
+    `Data e horário: ${params.dataLonga}`,
+  ];
+  if (params.webinarUrl) {
+    linhas.push('', `Acessar o webinar: ${params.webinarUrl}`);
+  }
+  linhas.push(
+    '',
+    `Se precisar falar com a equipe, responda este e-mail ou escreva para ${params.replyTo}.`,
+    '',
+    'Até o webinar!',
+    'Equipe AGR',
+  );
+  return linhas.join('\n');
+}
+
+async function enviarEmailConfirmacao(params: EmailParams): Promise<boolean> {
+  const apiKey = (Deno.env.get('RESEND_API_KEY') || '').trim();
+  if (!apiKey) {
+    console.warn('inscricoes: RESEND_API_KEY ausente; e-mail de confirmação não enviado.');
+    return false;
+  }
+
+  const from = (Deno.env.get('EMAIL_FROM') || EMAIL_FROM_PADRAO).trim();
+  const replyTo = (Deno.env.get('EMAIL_REPLY_TO') || EMAIL_REPLY_TO_PADRAO).trim();
+  const webinarUrl = normalizeUrl(Deno.env.get('WEBINAR_URL'));
+  const evento = await fetchEvento(params.supabaseUrl);
+  const dataLonga = formatEventoLongo(evento);
+  const nome = cleanText(params.nome);
+  const primeiroNome = (nome.split(/\s+/)[0] || nome).slice(0, 60);
+  const conteudo = { primeiroNome, dataLonga, replyTo, webinarUrl };
+
+  try {
+    const response = await fetch(RESEND_API_URL, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+        'Idempotency-Key': params.submissionId,
+      },
+      body: JSON.stringify({
+        from,
+        to: [params.email],
+        reply_to: replyTo,
+        subject: 'Inscrição confirmada — Webinar AGR',
+        html: buildEmailHtml(conteudo),
+        text: buildEmailText(conteudo),
+      }),
+      signal: AbortSignal.timeout(EMAIL_TIMEOUT_MS),
+    });
+
+    if (!response.ok) {
+      const details = await response.text();
+      console.error(
+        'inscricoes: falha no envio do e-mail de confirmação',
+        response.status,
+        details.slice(0, 300),
+      );
+      return false;
+    }
+
+    const data = await response.json().catch(() => null);
+    if (data && typeof data.id === 'string' && data.id.trim() !== '') {
+      return true;
+    }
+
+    console.error('inscricoes: resposta inesperada do Resend', JSON.stringify(data).slice(0, 200));
+    return false;
+  } catch (error) {
+    console.error(
+      'inscricoes: erro ao enviar o e-mail de confirmação',
+      error instanceof Error ? error.message : String(error),
+    );
+    return false;
+  }
 }
 
 function validate(body: InscricaoBody): Record<string, string> {
@@ -304,7 +574,16 @@ Deno.serve(async (request: Request): Promise<Response> => {
 
     const result = await rpcResponse.json();
     if (result && result.ok === true && typeof result.id === 'string' && result.id.trim() !== '') {
-      return jsonResponse(result, 200, corsOrigin);
+      let emailEnviado = false;
+      if (result.code === 'CREATED') {
+        emailEnviado = await enviarEmailConfirmacao({
+          nome: cleanText(body.nome),
+          email: cleanText(body.email).toLowerCase(),
+          submissionId,
+          supabaseUrl,
+        });
+      }
+      return jsonResponse({ ...result, emailEnviado }, 200, corsOrigin);
     }
     if (result && result.code === 'VALIDATION') {
       return jsonResponse(result, 422, corsOrigin);

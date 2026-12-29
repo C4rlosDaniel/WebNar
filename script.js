@@ -464,6 +464,7 @@
     var statusBox = document.getElementById('form-status');
     var successPanel = document.getElementById('success-panel');
     var successGreeting = document.getElementById('success-greeting');
+    var successEmail = document.getElementById('success-email');
 
     var fields = {
       nome: form.elements.namedItem('nome'),
@@ -612,7 +613,7 @@
       if (btnLabel) btnLabel.textContent = state ? 'Enviando inscrição...' : 'Quero minha vaga';
     }
 
-    function showSuccess(nome) {
+    function showSuccess(nome, emailInfo) {
       form.hidden = true;
       var card = document.getElementById('inscricao');
       if (card) card.classList.add('is-success');
@@ -622,6 +623,18 @@
         successGreeting.textContent = firstName
           ? 'Tudo certo, ' + firstName + '! Sua vaga no Webinar AGR está garantida.'
           : 'Sua vaga no Webinar AGR está garantida.';
+      }
+      if (successEmail) {
+        var confirmedEmail = emailInfo && emailInfo.enviado && typeof emailInfo.email === 'string'
+          ? emailInfo.email.trim()
+          : '';
+        if (confirmedEmail) {
+          successEmail.textContent = 'Enviamos um e-mail de confirmação para ' + confirmedEmail + '.';
+          successEmail.hidden = false;
+        } else {
+          successEmail.textContent = '';
+          successEmail.hidden = true;
+        }
       }
       successPanel.hidden = false;
       successPanel.focus({ preventScroll: true });
@@ -840,7 +853,10 @@
         );
 
         if (confirmed) {
-          showSuccess(payload.nome);
+          showSuccess(payload.nome, {
+            email: payload.email,
+            enviado: result.emailEnviado === true
+          });
         } else {
           handleServerError(result);
         }

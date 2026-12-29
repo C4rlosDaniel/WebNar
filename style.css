@@ -1067,6 +1067,22 @@ html.intro-lock body {
   font-size: 15px;
 }
 
+.success-panel .success-email {
+  display: inline-block;
+  margin-top: 6px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: #EAFBEC;
+  color: var(--verde-escuro);
+  font-size: 14.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.success-panel .success-email[hidden] {
+  display: none;
+}
+
 /* O que você vai aprender */
 
 .learn {
