@@ -280,6 +280,9 @@ function buildEmailHtml(params: {
                 <tr>
                   <td style="background-color:#F5F7FC;border-left:4px solid #22D33A;border-radius:8px;padding:14px 16px;font-size:15px;line-height:1.6;color:#17286B;">
                     <strong style="color:#1F3D9E;">Data e horário</strong><br>${data}
+                    <br><br>
+                    <strong style="color:#1F3D9E;">Como participar (Google Meet)</strong><br>
+                    <a href="https://meet.google.com/wen-bsqt-giv" style="color:#1F3D9E;text-decoration:underline;">https://meet.google.com/wen-bsqt-giv</a>
                   </td>
                 </tr>
               </table>
@@ -338,6 +341,9 @@ function buildEmailText(params: {
     '',
     'Data e horário',
     params.dataLonga,
+    '',
+    'Como participar (Google Meet)',
+    'Link da videochamada: https://meet.google.com/wen-bsqt-giv',
     '',
     'O que vamos ver',
     '',

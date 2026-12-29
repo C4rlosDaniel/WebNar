@@ -644,31 +644,6 @@ html.intro-lock body {
   color: var(--azul);
 }
 
-.event-meet {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 8px 0 0;
-  color: var(--texto-suave);
-  font-size: 15.5px;
-  font-weight: 600;
-}
-
-.event-meet svg {
-  flex: 0 0 auto;
-  color: var(--azul);
-}
-
-.event-meet a {
-  color: var(--azul);
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.event-meet a:hover {
-  color: var(--azul-escuro);
-}
-
 .countdown {
   grid-column: 1 / -1;
   padding-top: 16px;
