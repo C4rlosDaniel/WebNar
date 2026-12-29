@@ -1,6 +1,6 @@
 /* =========================================================
    Webinar MyFly — interações da landing page
-   - Contagem regressiva para 25/12/2026, 12h (America/Sao_Paulo)
+   - Contagem regressiva para 06/01/2027, 17h (America/Sao_Paulo)
    - Validação e envio do formulário de inscrição
    - Modal da Política de Privacidade e rolagem da chamada final
    - Movimento: barra de progresso, revelações ao rolar e pulso dos segundos
@@ -21,7 +21,7 @@
     endpoint: '',
     minFillMs: 2500,
     requestTimeoutMs: 20000,
-    eventStart: '2026-12-25T12:00:00-03:00'
+    eventStart: '2027-01-06T17:00:00-03:00'
   };
 
   var SEGMENTOS = ['Varejo', 'Contabilidade', 'Comércio', 'Outro'];
