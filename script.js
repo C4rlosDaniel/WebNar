@@ -988,66 +988,36 @@
     var items = Array.prototype.slice.call(document.querySelectorAll('[data-reveal]'));
     if (!items.length) return;
 
-    if (
-      prefersReducedMotion ||
-      typeof IntersectionObserver !== 'function' ||
-      !Element.prototype.animate
-    ) {
+    // Sem IO ou com movimento reduzido: mantém conteúdo visível.
+    if (prefersReducedMotion || typeof IntersectionObserver !== 'function') {
+      items.forEach(function (el) { el.classList.add('is-visible'); });
       return;
     }
 
-    // Agrupa itens irmãos para aplicar um pequeno escalonamento na entrada.
-    var groups = new Map();
-    items.forEach(function (el) {
-      var parent = el.parentElement || document.body;
-      var siblings = groups.get(parent);
-      if (!siblings) {
-        siblings = [];
-        groups.set(parent, siblings);
-      }
-      siblings.push(el);
-    });
+    // Marca que o JS de reveal está pronto; o CSS só esconde a partir daqui.
+    document.documentElement.classList.add('reveal-ready');
 
     var observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
         if (!entry.isIntersecting) return;
-        var el = entry.target;
-        observer.unobserve(el);
-        var siblings = groups.get(el.parentElement || document.body) || [el];
-        var index = Math.max(0, siblings.indexOf(el));
-        var delay = Math.min(index, 4) * 70;
-
-        el.style.willChange = 'opacity, transform';
-        var anim = el.animate(
-          [
-            { opacity: 0, transform: 'translate3d(0, 16px, 0)' },
-            { opacity: 1, transform: 'translate3d(0, 0, 0)' }
-          ],
-          {
-            duration: 480,
-            delay: delay,
-            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
-            fill: 'both'
-          }
-        );
-        function clearWillChange() {
-          el.style.willChange = '';
-          el.style.opacity = '';
-          el.style.transform = '';
-        }
-        if (anim && typeof anim.finished === 'object' && anim.finished && typeof anim.finished.then === 'function') {
-          anim.finished.then(clearWillChange, clearWillChange);
-        } else {
-          window.setTimeout(clearWillChange, 480 + delay + 60);
-        }
+        entry.target.classList.add('is-visible');
+        observer.unobserve(entry.target);
       });
     }, {
       threshold: 0.1,
       rootMargin: '0px 0px -2% 0px'
     });
 
+    var vh = window.innerHeight || document.documentElement.clientHeight || 0;
     items.forEach(function (el) {
-      observer.observe(el);
+      var rect = el.getBoundingClientRect();
+      var inView = rect.top < vh * 0.98 && rect.bottom > 0;
+      if (inView) {
+        // Já visível no carregamento: revela sem esconder antes (evita flash).
+        el.classList.add('is-visible');
+      } else {
+        observer.observe(el);
+      }
     });
   }
 

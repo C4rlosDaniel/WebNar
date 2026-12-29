@@ -1838,6 +1838,18 @@ html.intro-lock body {
   }
 }
 
+/* Revelação ao rolar (fade + translateY) */
+.reveal-ready [data-reveal]:not(.is-visible) {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.reveal-ready [data-reveal].is-visible {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -1871,6 +1883,13 @@ html.intro-lock body {
 
   .intro-screen {
     display: none !important;
+  }
+
+  .reveal-ready [data-reveal],
+  .reveal-ready [data-reveal].is-visible {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 
   .btn-primary::after {
