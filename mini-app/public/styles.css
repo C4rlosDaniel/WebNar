@@ -1312,14 +1312,18 @@ html.mode-hosted:not(.is-authenticated) .skip-link {
 .field input[type="email"],
 .field input[type="password"],
 .field input[type="tel"],
+.field input[type="date"],
+.field input[type="time"],
 .field select {
   width: 100%;
+  min-width: 0;
   height: 46px;
   padding: 0 13px;
   border: 1px solid #B9BECB;
   border-radius: 10px;
   background: #FFFFFF;
   color: var(--text);
+  font-family: inherit;
   font-size: 15px;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
@@ -1587,6 +1591,241 @@ html.mode-hosted:not(.is-authenticated) .skip-link {
   color: var(--white);
 }
 
+/* ------------------------- Exclusão de inscrição ------------------------- */
+
+.btn-sm {
+  min-height: 34px;
+  padding: 0 11px;
+  border-radius: 8px;
+  font-size: 13px;
+  gap: 6px;
+}
+
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+
+.btn-danger {
+  border-color: #E7B4B4;
+  background: var(--white);
+  color: #A61E1E;
+}
+
+.btn-danger:hover:not(:disabled) {
+  border-color: var(--erro);
+  background: var(--red-soft);
+  color: #8A1C13;
+}
+
+.btn-danger-solid {
+  border-color: var(--erro);
+  background: var(--erro);
+  color: var(--white);
+}
+
+.btn-danger-solid:hover:not(:disabled) {
+  border-color: #A61E1E;
+  background: #A61E1E;
+}
+
+.btn-danger-solid .btn-spinner {
+  border-color: rgba(255, 255, 255, 0.4);
+  border-top-color: var(--white);
+}
+
+.btn.is-loading .btn-spinner {
+  display: inline-block;
+}
+
+.data-table .cell-actions {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.data-table--sheet {
+  min-width: 1160px;
+}
+
+.confirm-dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-width: none;
+  padding: 0;
+  border: 0;
+  border-radius: 18px;
+  background: var(--white);
+  color: var(--azul-escuro);
+  font-family: var(--font);
+  box-shadow: 0 26px 64px rgba(5, 15, 40, 0.38);
+}
+
+.confirm-dialog::backdrop {
+  background: rgba(15, 34, 96, 0.58);
+  backdrop-filter: blur(2px);
+}
+
+.confirm-card {
+  padding: 26px 24px 22px;
+}
+
+.confirm-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 14px;
+  border-radius: 50%;
+  background: var(--red-soft);
+  color: var(--erro);
+}
+
+.confirm-dialog .eyebrow {
+  margin-bottom: 4px;
+}
+
+.confirm-dialog h2 {
+  margin: 0 0 10px;
+  color: var(--azul-escuro);
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.confirm-text {
+  margin: 0 0 16px;
+  color: var(--text-soft);
+  font-size: 14.5px;
+  line-height: 1.55;
+}
+
+.confirm-text strong {
+  color: var(--azul-escuro);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+#delete-target-email {
+  color: var(--text-soft);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.confirm-error {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid #E7B4B4;
+  border-radius: 10px;
+  background: var(--red-soft);
+  color: var(--erro);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+
+.confirm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.confirm-actions .btn {
+  flex: 1 1 150px;
+  min-height: 44px;
+}
+
+.btn:focus-visible {
+  outline: 3px solid var(--azul);
+  outline-offset: 2px;
+}
+
+/* ------------------------- Data do evento ------------------------- */
+
+.event-config-card {
+  margin-top: 16px;
+  padding: 18px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--white);
+  box-shadow: var(--shadow-sm);
+}
+
+.event-config-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+}
+
+.event-config-head .info-card-title {
+  margin-bottom: 3px;
+}
+
+.event-config-current {
+  margin: 0;
+  color: var(--text-soft);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.event-config-current strong {
+  color: var(--text);
+  font-weight: 800;
+}
+
+.event-config-text {
+  margin: 12px 0 14px;
+  color: var(--text-soft);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.event-config-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.event-config-form .field label {
+  font-size: 13px;
+}
+
+.event-config-actions {
+  display: flex;
+  justify-content: flex-start;
+  margin-top: 14px;
+}
+
+.event-config-actions .btn {
+  min-height: 44px;
+}
+
+.event-config-actions .btn-spinner {
+  border-color: rgba(255, 255, 255, 0.4);
+  border-top-color: var(--white);
+}
+
+.event-config-actions .btn.is-loading .btn-spinner {
+  display: inline-block;
+}
+
+.confirm-icon--date {
+  background: var(--brand-soft);
+  color: var(--brand-dark);
+}
+
+@media (max-width: 520px) {
+  .event-config-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .event-config-actions .btn {
+    width: 100%;
+  }
+}
+
 /* ------------------------- Animações ------------------------- */
 
 @keyframes spin {
@@ -1800,6 +2039,7 @@ html.mode-hosted:not(.is-authenticated) .skip-link {
 
   .form-link-actions .btn {
     width: 100%;
+    flex: 0 0 auto;
   }
 
   .field--full {
@@ -1870,6 +2110,14 @@ html.mode-hosted:not(.is-authenticated) .skip-link {
 
   .pagination .btn {
     padding: 0 12px;
+  }
+
+  .confirm-card {
+    padding: 22px 18px 18px;
+  }
+
+  .confirm-actions .btn {
+    flex-basis: 100%;
   }
 }
 
@@ -2026,6 +2274,8 @@ body {
 .field input[type="email"],
 .field input[type="password"],
 .field input[type="tel"],
+.field input[type="date"],
+.field input[type="time"],
 .field select {
   border: 1.5px solid var(--borda);
   border-radius: 8px;

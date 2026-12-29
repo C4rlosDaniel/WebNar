@@ -11,7 +11,7 @@ const path = require('node:path');
 
 const root = path.resolve(__dirname, '..');
 const dist = path.join(root, 'dist');
-const SITE_FILES = ['index.html', 'style.css', 'script.js'];
+const SITE_FILES = ['index.html', 'style.css', 'event-date.js', 'script.js'];
 const SITE_DIRS = ['assets'];
 
 function main() {

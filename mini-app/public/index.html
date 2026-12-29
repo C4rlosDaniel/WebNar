@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/styles.css">
   <script src="/config.js"></script>
   <script src="/vendor/supabase.js" defer></script>
+  <script src="/event-date.js" defer></script>
   <script src="/export-xlsx.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
@@ -53,7 +54,7 @@
         <div class="brand-text">
           <p class="brand-kicker">AGR · Painel de inscrições</p>
           <h1>Inscrições do Webinar</h1>
-          <p class="brand-sub">06/01/2027 às 17h · horário de Brasília</p>
+          <p class="brand-sub"><span data-evento="curto">06/01/2027 às 17h</span> · horário de Brasília</p>
         </div>
       </div>
 
@@ -336,7 +337,7 @@
         <div>
           <p class="eyebrow">Dados brutos</p>
           <h2>Planilha em tempo real</h2>
-          <p class="panel-lead">Todas as inscrições em uma grade somente leitura, atualizada automaticamente a cada novo cadastro. Exporte em Excel (planilha formatada em laranja e branco) ou CSV.</p>
+          <p class="panel-lead">Todas as inscrições em uma grade atualizada automaticamente a cada novo cadastro. Exporte em Excel (planilha formatada em laranja e branco) ou CSV, ou exclua uma inscrição individualmente.</p>
         </div>
         <div class="panel-actions">
           <button type="button" class="btn btn-primary" id="export-xlsx">
@@ -400,7 +401,7 @@
 
       <div class="sheet-meta">
         <p id="sheet-count" aria-live="polite">Carregando...</p>
-        <p class="sheet-hint">Somente leitura · alterações não são permitidas por aqui</p>
+        <p class="sheet-hint">Exclusão por linha · registros excluídos não podem ser recuperados</p>
       </div>
 
       <div class="table-shell table-shell--sheet" role="region" aria-label="Planilha de inscrições" tabindex="0">
@@ -418,6 +419,7 @@
               <th scope="col">De onde veio</th>
               <th scope="col">Como nos conheceu</th>
               <th scope="col">LGPD</th>
+              <th scope="col">Ações</th>
             </tr>
           </thead>
           <tbody id="sheet-body"></tbody>
@@ -467,11 +469,49 @@
               <p>Acrescente uma origem ao link (por exemplo, <strong>instagram</strong>, <strong>whatsapp</strong> ou <strong>indicacao</strong>) para saber de onde a pessoa veio. O campo aparece na planilha como <strong>De onde veio</strong>. Além disso, o próprio inscrito responde no formulário <strong>como ficou sabendo do webinar</strong>, exibido na coluna <strong>Como nos conheceu</strong>.</p>
             </div>
           </div>
+
+          <section class="event-config-card" aria-labelledby="event-config-title">
+            <div class="event-config-head">
+              <span class="info-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                  <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+                  <path d="M8 3v4M16 3v4M3 10h18"></path>
+                  <path d="M8 15h3M13 15h3"></path>
+                </svg>
+              </span>
+              <div>
+                <p class="info-card-title" id="event-config-title">Data do evento</p>
+                <p class="event-config-current">Data atual: <strong id="event-current-value" data-evento="curto">06/01/2027 às 17h</strong> (horário de Brasília)</p>
+              </div>
+            </div>
+            <p class="event-config-text">Altere a data e o horário do evento. Os trechos com data no painel e na página pública são atualizados automaticamente.</p>
+
+            <form id="event-date-form" class="event-config-form" novalidate>
+              <div class="event-config-grid">
+                <div class="field">
+                  <label for="event-date-input">Nova data</label>
+                  <input type="date" id="event-date-input" name="data" min="2000-01-01" max="2100-12-31" value="2027-01-06" required aria-required="true" aria-describedby="event-date-hint">
+                </div>
+                <div class="field">
+                  <label for="event-time-input">Horário (Brasília)</label>
+                  <input type="time" id="event-time-input" name="hora" value="17:00" required aria-required="true" aria-describedby="event-date-hint">
+                </div>
+              </div>
+              <p class="form-origin-hint" id="event-date-hint">A contagem regressiva da página pública usa esta data e horário.</p>
+              <p class="field-error" id="event-date-error" role="alert" hidden></p>
+              <div class="event-config-actions">
+                <button type="submit" class="btn btn-primary" id="event-date-save">
+                  <span class="btn-spinner" aria-hidden="true"></span>
+                  <span id="event-date-save-label">Salvar nova data</span>
+                </button>
+              </div>
+            </form>
+          </section>
         </div>
 
         <div class="form-card form-link-card">
           <div class="form-head">
-            <p class="form-kicker">Webinar AGR · 06/01/2027 às 17h</p>
+            <p class="form-kicker">Webinar AGR · <span data-evento="curto">06/01/2027 às 17h</span></p>
             <h3>Abrir formulário online</h3>
             <p class="form-intro">Clique no link para ser redirecionado à página do formulário.</p>
           </div>
@@ -530,6 +570,57 @@
       <p class="footer-update">Última atualização: <span id="footer-updated">—</span></p>
     </div>
   </footer>
+
+  <dialog class="confirm-dialog" id="delete-dialog" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-desc">
+    <form class="confirm-card" id="delete-form" novalidate>
+      <span class="confirm-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+          <path d="M4 7h16"></path>
+          <path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+          <path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"></path>
+          <path d="M10 11v6M14 11v6"></path>
+        </svg>
+      </span>
+      <p class="eyebrow">Excluir inscrição</p>
+      <h2 id="delete-dialog-title">Apagar esta inscrição?</h2>
+      <p class="confirm-text" id="delete-dialog-desc">
+        A inscrição de <strong id="delete-target-name">—</strong> (<span id="delete-target-email">—</span>) será removida permanentemente do banco de dados. Esta ação não pode ser desfeita.
+      </p>
+      <p class="confirm-error" id="delete-error" role="alert" hidden></p>
+      <div class="confirm-actions">
+        <button type="button" class="btn btn-ghost" id="delete-cancel">Cancelar</button>
+        <button type="submit" class="btn btn-danger-solid" id="delete-confirm">
+          <span class="btn-spinner" aria-hidden="true"></span>
+          <span id="delete-confirm-label">Excluir inscrição</span>
+        </button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="confirm-dialog" id="event-date-dialog" aria-labelledby="event-date-dialog-title" aria-describedby="event-date-dialog-desc">
+    <form class="confirm-card" id="event-date-confirm-form" novalidate>
+      <span class="confirm-icon confirm-icon--date" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+          <rect x="3" y="5" width="18" height="16" rx="2"></rect>
+          <path d="M8 3v4M16 3v4M3 10h18"></path>
+          <path d="M8 15h3M13 15h3"></path>
+        </svg>
+      </span>
+      <p class="eyebrow">Alterar data do evento</p>
+      <h2 id="event-date-dialog-title">Confirmar nova data?</h2>
+      <p class="confirm-text" id="event-date-dialog-desc">
+        A data do evento será alterada de <strong id="event-date-old">06/01/2027 às 17h</strong> para <strong id="event-date-new">—</strong>. Os textos com data no painel e na página pública passam a mostrar a nova data.
+      </p>
+      <p class="confirm-error" id="event-date-dialog-error" role="alert" hidden></p>
+      <div class="confirm-actions">
+        <button type="button" class="btn btn-ghost" id="event-date-cancel">Cancelar</button>
+        <button type="submit" class="btn btn-primary" id="event-date-confirm">
+          <span class="btn-spinner" aria-hidden="true"></span>
+          <span id="event-date-confirm-label">Salvar nova data</span>
+        </button>
+      </div>
+    </form>
+  </dialog>
 
   <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="false"></div>
 </body>

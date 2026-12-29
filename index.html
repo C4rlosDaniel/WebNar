@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Webinar AGR | 06/01/2027 às 17h</title>
-  <meta name="description" content="Inscreva-se no Webinar AGR: um encontro prático para varejistas e comércios em geral organizarem a gestão e prepararem o negócio para decolar. Dia 06/01/2027, às 17h (horário de Brasília).">
+  <title data-evento-tpl="Webinar AGR | {curto}">Webinar AGR | 06/01/2027 às 17h</title>
+  <meta name="description" content="Inscreva-se no Webinar AGR: um encontro prático para varejistas e comércios em geral organizarem a gestão e prepararem o negócio para decolar. Dia 06/01/2027, às 17h (horário de Brasília)." data-evento-tpl="Inscreva-se no Webinar AGR: um encontro prático para varejistas e comércios em geral organizarem a gestão e prepararem o negócio para decolar. Dia {data-hora-virgula}." data-evento-attr="content">
   <meta name="theme-color" content="#1E3FA0">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="pt_BR">
-  <meta property="og:title" content="Webinar AGR | 06/01/2027 às 17h">
+  <meta property="og:title" content="Webinar AGR | 06/01/2027 às 17h" data-evento-tpl="Webinar AGR | {curto}" data-evento-attr="content">
   <meta property="og:description" content="Um encontro prático para varejistas e comércios em geral que querem organizar a gestão e preparar o negócio para decolar.">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -16,6 +16,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Anton&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/style.css">
   <noscript><style>.intro-screen { display: none !important; }</style></noscript>
+  <script src="/event-date.js" defer></script>
   <script src="/script.js" defer></script>
 </head>
 <body>
@@ -43,7 +44,7 @@
         <div class="hero-copy">
           <p class="eyebrow">
             <span class="eyebrow-dot" aria-hidden="true"></span>
-            Webinar AGR · 06/01/2027 às 17h
+            Webinar AGR · <span data-evento="curto">06/01/2027 às 17h</span>
           </p>
           <h1 id="hero-title">Organize a gestão e prepare seu negócio para <span class="highlight">decolar</span>.</h1>
           <p class="hero-subtitle">Um encontro prático da AGR para varejistas e comércios em geral que querem mais clareza no dia a dia e um plano simples para vender melhor.</p>
@@ -51,19 +52,19 @@
 
         <div class="event-card" aria-labelledby="event-title">
           <div class="event-date" aria-hidden="true">
-            <span class="event-month">Jan</span>
-            <span class="event-day">06</span>
-            <span class="event-year">2027</span>
+            <span class="event-month" data-evento="mes-curto">Jan</span>
+            <span class="event-day" data-evento="dia">06</span>
+            <span class="event-year" data-evento="ano">2027</span>
           </div>
           <div class="event-info">
             <p class="event-kicker" id="event-title">Webinar AGR</p>
-            <p class="event-when">Quarta-feira, 6 de janeiro de 2027</p>
+            <p class="event-when" data-evento="data-longa">Quarta-feira, 6 de janeiro de 2027</p>
             <p class="event-time">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
                 <circle cx="12" cy="12" r="9"></circle>
                 <path d="M12 7v5l3 2"></path>
               </svg>
-              17h (horário de Brasília)
+              <span data-evento="hora-completa">17h (horário de Brasília)</span>
             </p>
           </div>
 
@@ -95,7 +96,7 @@
           <div class="form-head">
             <p class="form-kicker">Inscrição no Webinar AGR</p>
             <h2>Garanta sua vaga</h2>
-            <p class="form-intro">06/01/2027, às 17h (horário de Brasília). Preencha os dados abaixo para se inscrever. Os campos com <span class="req" aria-hidden="true">*</span> são obrigatórios.</p>
+            <p class="form-intro"><span data-evento="data-hora-virgula">06/01/2027, às 17h (horário de Brasília)</span>. Preencha os dados abaixo para se inscrever. Os campos com <span class="req" aria-hidden="true">*</span> são obrigatórios.</p>
           </div>
 
           <form id="inscricao-form" class="signup-form" novalidate data-endpoint="">
@@ -208,7 +209,7 @@
                 <rect x="3" y="5" width="18" height="16" rx="2"></rect>
                 <path d="M8 3v4M16 3v4M3 10h18"></path>
               </svg>
-              06/01/2027 · 17h (horário de Brasília)
+              <span data-evento="data-hora-meio">06/01/2027 · 17h (horário de Brasília)</span>
             </p>
             <p class="success-note">Anote na agenda para não perder o encontro.</p>
           </div>
@@ -345,7 +346,7 @@
           <div class="cta-copy">
             <p class="eyebrow">Webinar AGR</p>
             <h2 id="cta-title">Pronto para fazer seu negócio decolar?</h2>
-            <p>Reserve sua vaga e participe no dia 06/01/2027, às 17h (horário de Brasília).</p>
+            <p>Reserve sua vaga e participe no dia <span data-evento="data-hora-virgula">06/01/2027, às 17h (horário de Brasília)</span>.</p>
           </div>
           <a href="#inscricao" class="btn btn-primary btn-large" data-scroll-to-form>
             Quero minha vaga
@@ -362,7 +363,7 @@
   <footer class="site-footer">
     <div class="container footer-inner" data-reveal>
       <div class="footer-brand">
-        <p>AGR · Para o seu negócio decolar<br>Webinar AGR — 06/01/2027, às 17h (horário de Brasília)</p>
+        <p>AGR · Para o seu negócio decolar<br>Webinar AGR — <span data-evento="data-hora-virgula">06/01/2027, às 17h (horário de Brasília)</span></p>
       </div>
       <div class="footer-meta">
         <button type="button" class="footer-link" data-open-privacy>Política de Privacidade</button>

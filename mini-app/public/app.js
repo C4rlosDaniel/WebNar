@@ -27,12 +27,19 @@
     .replace(/^\/+/, '');
   var FORM_URL = normalizeFormUrl(PANEL_CONFIG.formUrl || (HOSTED ? '' : LOCAL_FORM_URL));
   var HOSTED_PAGE_SIZE = 1000;
+  var EventoModulo = window.AGREvento && typeof window.AGREvento === 'object'
+    ? window.AGREvento
+    : null;
+  var DEFAULT_EVENTO = EventoModulo && EventoModulo.DEFAULT_EVENTO
+    ? EventoModulo.DEFAULT_EVENTO
+    : { data: '2027-01-06', hora: '17:00' };
 
   var state = {
     registros: [],
     loaded: false,
     status: 'connecting',
     atualizadoEm: null,
+    eventoConfig: { data: DEFAULT_EVENTO.data, hora: DEFAULT_EVENTO.hora },
     newIds: new Set(),
     activeTab: 'dashboard',
     dash: { period: 'all', segmento: '', origemLead: '', origemInformada: '', cargo: '', search: '' },
@@ -44,6 +51,12 @@
   var eventSource = null;
   var pollTimer = null;
   var refreshing = false;
+  var deleteInFlight = false;
+  var pendingDelete = null;
+  var deleteTrigger = null;
+  var eventDateInFlight = false;
+  var pendingEvento = null;
+  var eventDateTrigger = null;
 
   /* Modo hospedado (Supabase Auth + RLS + Realtime no navegador) */
   var hostedClient = null;
@@ -196,6 +209,40 @@
     return String(value === null || value === undefined ? '' : value)
       .replace(/\s+/g, ' ')
       .trim();
+  }
+
+  function normalizeEventoConfig(input) {
+    if (!EventoModulo || typeof EventoModulo.normalizeEvento !== 'function') return null;
+    return EventoModulo.normalizeEvento(input);
+  }
+
+  function sameEventoConfig(a, b) {
+    return !!(a && b && a.data === b.data && a.hora === b.hora);
+  }
+
+  function formatEvento(formato) {
+    if (!EventoModulo || typeof EventoModulo.formatEvento !== 'function') return '';
+    return EventoModulo.formatEvento(state.eventoConfig, formato) || '';
+  }
+
+  function updateEventFormValues() {
+    if (els.eventDateInput) els.eventDateInput.value = state.eventoConfig.data;
+    if (els.eventTimeInput) els.eventTimeInput.value = state.eventoConfig.hora;
+  }
+
+  function applyEventoConfig(input, options) {
+    var normalized = normalizeEventoConfig(input);
+    if (!normalized) return false;
+    var changed = !sameEventoConfig(state.eventoConfig, normalized);
+    state.eventoConfig = normalized;
+    if (EventoModulo && typeof EventoModulo.applyEvento === 'function') {
+      EventoModulo.applyEvento(document, normalized);
+    }
+    updateEventFormValues();
+    if (changed && options && options.notify) {
+      showToast('Data do evento atualizada para ' + formatEvento('curto') + '.', 'info');
+    }
+    return changed;
   }
 
   function whatsappDigits(value) {
@@ -529,6 +576,21 @@
     return fetchPage(0);
   }
 
+  function loadHostedEventoConfig() {
+    if (!hostedClient || !hostedUserId) return Promise.resolve();
+    var query = hostedClient
+      .from('evento_config')
+      .select('evento,data,hora')
+      .eq('evento', EVENTO);
+    return Promise.resolve(query).then(function (result) {
+      if (!result || result.error) return;
+      var rows = Array.isArray(result.data) ? result.data : result.data ? [result.data] : [];
+      if (!rows.length) return;
+      var normalized = normalizeEventoConfig(rows[0]);
+      if (normalized) applyEventoConfig(normalized, { notify: false });
+    });
+  }
+
   function loadHostedSnapshot(reason) {
     if (!hostedClient || !hostedUserId) return Promise.resolve();
     if (hostedSnapshotInFlight) return Promise.resolve();
@@ -619,6 +681,16 @@
             handleHostedRealtime('DELETE', payload && payload.old);
           }
         )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'evento_config' },
+          function (payload) {
+            var row = payload && (payload.new || payload.old);
+            if (!row || row.evento !== EVENTO) return;
+            var normalized = normalizeEventoConfig({ data: row.data, hora: row.hora });
+            if (normalized) applyEventoConfig(normalized, { notify: !eventDateInFlight });
+          }
+        )
         .subscribe(function (status) {
           if (status === 'SUBSCRIBED') {
             hostedChannelSubscribed = true;
@@ -641,6 +713,7 @@
     if (!hostedClient) return;
     if (!hostedChannel) {
       setStatus('connecting');
+      loadHostedEventoConfig().catch(function () {});
       loadHostedSnapshot('initial').catch(function () {});
       startHostedRealtime();
     }
@@ -1363,6 +1436,10 @@
       tdLgpd.appendChild(makeBadge(registro.consentimento_lgpd ? 'Sim' : 'Não', 'badge--ok'));
       tr.appendChild(tdLgpd);
 
+      var tdActions = el('td', 'cell-actions');
+      tdActions.appendChild(createDeleteButton(registro));
+      tr.appendChild(tdActions);
+
       body.appendChild(tr);
     });
 
@@ -1734,6 +1811,498 @@
   }
 
   /* ---------------------------------------------------------
+     Exclusão de inscrição
+     --------------------------------------------------------- */
+
+  function createDeleteButton(registro) {
+    var button = el('button', 'btn btn-danger btn-sm btn-delete');
+    button.type = 'button';
+    button.setAttribute('data-delete-id', registro.id);
+    button.title = 'Excluir inscrição';
+    button.setAttribute(
+      'aria-label',
+      registro.nome ? 'Excluir inscrição de ' + registro.nome : 'Excluir inscrição'
+    );
+
+    var icon = el('span', 'btn-icon');
+    icon.setAttribute('aria-hidden', 'true');
+    icon.innerHTML =
+      '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">' +
+      '<path d="M4 7h16"></path>' +
+      '<path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>' +
+      '<path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"></path>' +
+      '<path d="M10 11v6M14 11v6"></path>' +
+      '</svg>';
+    button.appendChild(icon);
+    button.appendChild(el('span', '', 'Excluir'));
+    return button;
+  }
+
+  function setDeleteBusy(active) {
+    deleteInFlight = active;
+    if (els.deleteCancel) els.deleteCancel.disabled = active;
+    if (els.deleteConfirm) {
+      els.deleteConfirm.disabled = active;
+      els.deleteConfirm.classList.toggle('is-loading', active);
+    }
+    if (els.deleteConfirmLabel) {
+      els.deleteConfirmLabel.textContent = active ? 'Excluindo...' : 'Excluir inscrição';
+    }
+    if (els.deleteForm) els.deleteForm.setAttribute('aria-busy', active ? 'true' : 'false');
+  }
+
+  function showDeleteError(message) {
+    if (!els.deleteError) return;
+    els.deleteError.textContent = message || '';
+    els.deleteError.hidden = !message;
+  }
+
+  function openDeleteDialog(registro, trigger) {
+    if (!registro || deleteInFlight) return;
+    if (!els.deleteDialog || typeof els.deleteDialog.showModal !== 'function') {
+      if (window.confirm('Excluir permanentemente a inscrição de ' + (registro.nome || registro.email || 'inscrito') + '?')) {
+        pendingDelete = registro;
+        deleteTrigger = trigger || null;
+        confirmDelete();
+      }
+      return;
+    }
+
+    if (els.deleteDialog.open) els.deleteDialog.close();
+    pendingDelete = registro;
+    deleteTrigger = trigger || null;
+    if (els.deleteTargetName) els.deleteTargetName.textContent = registro.nome || 'Sem nome';
+    if (els.deleteTargetEmail) els.deleteTargetEmail.textContent = registro.email || 'e-mail não informado';
+    showDeleteError('');
+    setDeleteBusy(false);
+    els.deleteDialog.showModal();
+    if (els.deleteCancel) els.deleteCancel.focus();
+  }
+
+  function closeDeleteDialog() {
+    if (!els.deleteDialog) return;
+    if (els.deleteDialog.open) els.deleteDialog.close();
+  }
+
+  function deleteLocalRegistro(id) {
+    return fetch('/api/inscricoes/' + encodeURIComponent(id), {
+      method: 'DELETE',
+      headers: { 'Accept': 'application/json' }
+    }).then(function (response) {
+      return response
+        .json()
+        .catch(function () {
+          return null;
+        })
+        .then(function (payload) {
+          if (!response.ok || !payload || !payload.ok) {
+            var error = new Error((payload && payload.message) || 'Não foi possível excluir a inscrição.');
+            error.code = payload && payload.code;
+            error.status = response.status;
+            throw error;
+          }
+          return payload;
+        });
+    });
+  }
+
+  function deleteHostedRegistro(id) {
+    return hostedClient.auth.getSession().then(function (result) {
+      var session = result && result.data ? result.data.session : null;
+      if (!session || !session.access_token) {
+        var authError = new Error('Sua sessão expirou. Entre novamente.');
+        authError.code = 'UNAUTHENTICATED';
+        authError.status = 401;
+        throw authError;
+      }
+      return fetch(SUPABASE_URL + '/functions/v1/' + FUNCTION_NAME, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_KEY,
+          'Authorization': 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({ action: 'delete', id: id, evento: EVENTO })
+      }).then(function (response) {
+        return response
+          .json()
+          .catch(function () {
+            return null;
+          })
+          .then(function (payload) {
+            if (!response.ok || !payload || !payload.ok) {
+              var error = new Error((payload && payload.message) || 'Não foi possível excluir a inscrição.');
+              error.code = payload && payload.code;
+              error.status = response.status;
+              throw error;
+            }
+            return payload;
+          });
+      });
+    });
+  }
+
+  function confirmDelete() {
+    if (deleteInFlight || !pendingDelete) return;
+    var registro = pendingDelete;
+    var label = registro.nome || registro.email || 'inscrito';
+    setDeleteBusy(true);
+    showDeleteError('');
+
+    var request = HOSTED ? deleteHostedRegistro(registro.id) : deleteLocalRegistro(registro.id);
+    request
+      .then(function () {
+        setDeleteBusy(false);
+        handleChange({ tipo: 'DELETE', id: registro.id });
+        closeDeleteDialog();
+        showToast('Inscrição de ' + label + ' excluída.', 'success');
+      })
+      .catch(function (error) {
+        setDeleteBusy(false);
+        if (error && error.code === 'NOT_FOUND') {
+          handleChange({ tipo: 'DELETE', id: registro.id });
+          closeDeleteDialog();
+          showToast('Essa inscrição já havia sido removida.', 'info');
+          return;
+        }
+        if (HOSTED && error && error.status === 401) {
+          closeDeleteDialog();
+          loginNoticePending = 'Sua sessão expirou. Entre novamente.';
+          if (hostedClient) {
+            hostedClient.auth.signOut().catch(function () {
+              handleHostedSignedOut();
+            });
+          } else {
+            handleHostedSignedOut();
+          }
+          return;
+        }
+        var message = error && error.message && (error.code || error.status)
+          ? error.message
+          : 'Não foi possível excluir a inscrição agora. Verifique sua conexão e tente novamente.';
+        showDeleteError(message);
+        if (els.deleteConfirm) els.deleteConfirm.focus();
+      });
+  }
+
+  function bindDeleteDialog() {
+    if (els.sheetBody && els.sheetBody.getAttribute('data-delete-bound') !== 'true') {
+      els.sheetBody.setAttribute('data-delete-bound', 'true');
+      els.sheetBody.addEventListener('click', function (event) {
+        var target = event.target;
+        var button = target && typeof target.closest === 'function' ? target.closest('[data-delete-id]') : null;
+        if (!button || !els.sheetBody.contains(button)) return;
+        var id = button.getAttribute('data-delete-id');
+        var registro = state.registros.filter(function (item) {
+          return item.id === id;
+        })[0];
+        if (registro) openDeleteDialog(registro, button);
+      });
+    }
+
+    if (!els.deleteDialog || els.deleteDialog.getAttribute('data-bound') === 'true') return;
+    els.deleteDialog.setAttribute('data-bound', 'true');
+
+    if (els.deleteForm) {
+      els.deleteForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        confirmDelete();
+      });
+    }
+    if (els.deleteCancel) {
+      els.deleteCancel.addEventListener('click', function () {
+        if (!deleteInFlight) closeDeleteDialog();
+      });
+    }
+    els.deleteDialog.addEventListener('cancel', function (event) {
+      if (deleteInFlight) event.preventDefault();
+    });
+    els.deleteDialog.addEventListener('close', function () {
+      var trigger = deleteTrigger;
+      pendingDelete = null;
+      deleteTrigger = null;
+      setDeleteBusy(false);
+      showDeleteError('');
+      if (trigger && document.contains(trigger)) trigger.focus();
+      else if (els.sheetSearch) els.sheetSearch.focus();
+    });
+  }
+
+  /* ---------------------------------------------------------
+     Data do evento
+     --------------------------------------------------------- */
+
+  function showEventDateInlineError(message) {
+    if (!els.eventDateError) return;
+    els.eventDateError.textContent = message || '';
+    els.eventDateError.hidden = !message;
+    if (els.eventDateInput) {
+      if (message) els.eventDateInput.setAttribute('aria-invalid', 'true');
+      else els.eventDateInput.removeAttribute('aria-invalid');
+    }
+  }
+
+  function showEventDateDialogError(message) {
+    if (!els.eventDateDialogError) return;
+    els.eventDateDialogError.textContent = message || '';
+    els.eventDateDialogError.hidden = !message;
+  }
+
+  function setEventDateBusy(active) {
+    eventDateInFlight = active;
+    if (els.eventDateCancel) els.eventDateCancel.disabled = active;
+    if (els.eventDateConfirm) {
+      els.eventDateConfirm.disabled = active;
+      els.eventDateConfirm.classList.toggle('is-loading', active);
+    }
+    if (els.eventDateConfirmLabel) {
+      els.eventDateConfirmLabel.textContent = active ? 'Salvando...' : 'Salvar nova data';
+    }
+    if (els.eventDateConfirmForm) {
+      els.eventDateConfirmForm.setAttribute('aria-busy', active ? 'true' : 'false');
+    }
+    if (els.eventDateSave) {
+      els.eventDateSave.disabled = active;
+      els.eventDateSave.classList.toggle('is-loading', active);
+    }
+    if (els.eventDateSaveLabel) {
+      els.eventDateSaveLabel.textContent = active ? 'Salvando...' : 'Salvar nova data';
+    }
+    if (els.eventDateForm) {
+      els.eventDateForm.setAttribute('aria-busy', active ? 'true' : 'false');
+    }
+  }
+
+  function closeEventDateDialog() {
+    if (!els.eventDateDialog) return;
+    if (els.eventDateDialog.open) els.eventDateDialog.close();
+  }
+
+  function openEventDateDialog(evento) {
+    if (!evento || eventDateInFlight) return;
+    if (!els.eventDateDialog || typeof els.eventDateDialog.showModal !== 'function') {
+      var novoLabel = EventoModulo && EventoModulo.formatEvento
+        ? EventoModulo.formatEvento(evento, 'curto')
+        : '';
+      if (window.confirm('Alterar a data do evento para ' + novoLabel + '?')) {
+        pendingEvento = evento;
+        eventDateTrigger = els.eventDateSave || null;
+        confirmEventDateChange();
+      }
+      return;
+    }
+
+    if (els.eventDateDialog.open) els.eventDateDialog.close();
+    pendingEvento = evento;
+    eventDateTrigger = els.eventDateSave || null;
+    if (els.eventDateOld) els.eventDateOld.textContent = formatEvento('curto');
+    if (els.eventDateNew) {
+      els.eventDateNew.textContent = EventoModulo && EventoModulo.formatEvento
+        ? EventoModulo.formatEvento(evento, 'curto') || ''
+        : '';
+    }
+    showEventDateDialogError('');
+    setEventDateBusy(false);
+    els.eventDateDialog.showModal();
+    if (els.eventDateCancel) els.eventDateCancel.focus();
+  }
+
+  function saveLocalEvento(evento) {
+    return fetch('/api/evento', {
+      method: 'PUT',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({ data: evento.data, hora: evento.hora })
+    }).then(function (response) {
+      return response
+        .json()
+        .catch(function () {
+          return null;
+        })
+        .then(function (payload) {
+          if (!response.ok || !payload || !payload.ok) {
+            var error = new Error((payload && payload.message) || 'Não foi possível salvar a data do evento.');
+            error.code = payload && payload.code;
+            error.status = response.status;
+            throw error;
+          }
+          return payload;
+        });
+    });
+  }
+
+  function saveHostedEvento(evento) {
+    return hostedClient.auth.getSession().then(function (result) {
+      var session = result && result.data ? result.data.session : null;
+      if (!session || !session.access_token) {
+        var authError = new Error('Sua sessão expirou. Entre novamente.');
+        authError.code = 'UNAUTHENTICATED';
+        authError.status = 401;
+        throw authError;
+      }
+      return fetch(SUPABASE_URL + '/functions/v1/' + FUNCTION_NAME, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': SUPABASE_KEY,
+          'Authorization': 'Bearer ' + session.access_token
+        },
+        body: JSON.stringify({
+          action: 'update-evento',
+          evento: EVENTO,
+          data: evento.data,
+          hora: evento.hora
+        })
+      }).then(function (response) {
+        return response
+          .json()
+          .catch(function () {
+            return null;
+          })
+          .then(function (payload) {
+            if (!response.ok || !payload || !payload.ok) {
+              var error = new Error((payload && payload.message) || 'Não foi possível salvar a data do evento.');
+              error.code = payload && payload.code;
+              error.status = response.status;
+              throw error;
+            }
+            return payload;
+          });
+      });
+    });
+  }
+
+  function confirmEventDateChange() {
+    if (eventDateInFlight || !pendingEvento) return;
+    var evento = pendingEvento;
+    setEventDateBusy(true);
+    showEventDateDialogError('');
+
+    var request = HOSTED ? saveHostedEvento(evento) : saveLocalEvento(evento);
+    request
+      .then(function (payload) {
+        setEventDateBusy(false);
+        var saved = normalizeEventoConfig(payload && payload.evento ? payload.evento : evento) || evento;
+        applyEventoConfig(saved, { notify: false });
+        pendingEvento = null;
+        closeEventDateDialog();
+        showEventDateInlineError('');
+        showToast('Data do evento atualizada para ' + formatEvento('curto') + '.', 'success');
+      })
+      .catch(function (error) {
+        setEventDateBusy(false);
+        if (HOSTED && error && error.status === 401) {
+          closeEventDateDialog();
+          loginNoticePending = 'Sua sessão expirou. Entre novamente.';
+          if (hostedClient) {
+            hostedClient.auth.signOut().catch(function () {
+              handleHostedSignedOut();
+            });
+          } else {
+            handleHostedSignedOut();
+          }
+          return;
+        }
+        var message = error && error.message && (error.code || error.status)
+          ? error.message
+          : 'Não foi possível salvar a data do evento agora. Verifique sua conexão e tente novamente.';
+        if (els.eventDateDialog && els.eventDateDialog.open) {
+          showEventDateDialogError(message);
+          if (els.eventDateConfirm) els.eventDateConfirm.focus();
+        } else {
+          showToast(message, 'error');
+        }
+      });
+  }
+
+  function submitEventDateForm() {
+    if (!els.eventDateInput || !els.eventTimeInput) return;
+    var data = String(els.eventDateInput.value || '').trim();
+    var hora = String(els.eventTimeInput.value || '').trim();
+
+    showEventDateInlineError('');
+    if (!data) {
+      showEventDateInlineError('Informe a nova data do evento.');
+      els.eventDateInput.focus();
+      return;
+    }
+    if (!hora) {
+      showEventDateInlineError('Informe o horário do evento.');
+      els.eventTimeInput.focus();
+      return;
+    }
+    var normalized = normalizeEventoConfig({ data: data, hora: hora });
+    if (!normalized) {
+      showEventDateInlineError('Informe uma data e um horário válidos.');
+      els.eventDateInput.focus();
+      return;
+    }
+    if (sameEventoConfig(normalized, state.eventoConfig)) {
+      showEventDateInlineError('A data informada já é a data atual do evento.');
+      els.eventDateInput.focus();
+      return;
+    }
+    openEventDateDialog(normalized);
+  }
+
+  function bindEventDateControls() {
+    var form = els.eventDateForm;
+    if (form && form.getAttribute('data-bound') !== 'true') {
+      form.setAttribute('data-bound', 'true');
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        submitEventDateForm();
+      });
+    }
+    if (els.eventDateInput && els.eventDateInput.getAttribute('data-clear-bound') !== 'true') {
+      els.eventDateInput.setAttribute('data-clear-bound', 'true');
+      els.eventDateInput.addEventListener('input', function () {
+        if (els.eventDateError && !els.eventDateError.hidden) showEventDateInlineError('');
+      });
+    }
+    if (els.eventTimeInput && els.eventTimeInput.getAttribute('data-clear-bound') !== 'true') {
+      els.eventTimeInput.setAttribute('data-clear-bound', 'true');
+      els.eventTimeInput.addEventListener('input', function () {
+        if (els.eventDateError && !els.eventDateError.hidden) showEventDateInlineError('');
+      });
+    }
+
+    if (!els.eventDateDialog || els.eventDateDialog.getAttribute('data-bound') === 'true') return;
+    els.eventDateDialog.setAttribute('data-bound', 'true');
+
+    if (els.eventDateConfirmForm) {
+      els.eventDateConfirmForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        confirmEventDateChange();
+      });
+    }
+    if (els.eventDateCancel) {
+      els.eventDateCancel.addEventListener('click', function () {
+        if (!eventDateInFlight) closeEventDateDialog();
+      });
+    }
+    els.eventDateDialog.addEventListener('cancel', function (event) {
+      if (eventDateInFlight) event.preventDefault();
+    });
+    els.eventDateDialog.addEventListener('close', function () {
+      var trigger = eventDateTrigger;
+      pendingEvento = null;
+      eventDateTrigger = null;
+      setEventDateBusy(false);
+      showEventDateDialogError('');
+      if (trigger && document.contains(trigger)) trigger.focus();
+      else if (els.eventDateInput) els.eventDateInput.focus();
+    });
+  }
+
+  function initEventDate() {
+    applyEventoConfig(state.eventoConfig, { notify: false });
+    bindEventDateControls();
+  }
+
+  /* ---------------------------------------------------------
      Dados em tempo real
      --------------------------------------------------------- */
 
@@ -1748,6 +2317,7 @@
   }
 
   function applySnapshot(payload) {
+    if (payload && payload.evento) applyEventoConfig(payload.evento, { notify: false });
     var rows = payload && Array.isArray(payload.registros) ? payload.registros : [];
     state.registros = rows.slice();
     sortRegistros();
@@ -1828,6 +2398,15 @@
         // ignora
       }
     });
+    source.addEventListener('evento', function (event) {
+      try {
+        var payload = JSON.parse(event.data);
+        var config = payload && payload.evento ? payload.evento : payload;
+        applyEventoConfig(config, { notify: false });
+      } catch (_error) {
+        // evento malformado: mantém a data atual
+      }
+    });
     source.onerror = function () {
       setStatus('reconnecting');
       showLoadingError();
@@ -1847,7 +2426,8 @@
             applySnapshot({
               registros: payload.registros,
               status: payload.status,
-              atualizadoEm: payload.atualizadoEm
+              atualizadoEm: payload.atualizadoEm,
+              evento: payload.evento
             });
           }
         })
@@ -1883,12 +2463,16 @@
 
     var request;
     if (HOSTED) {
-      request = loadHostedSnapshot('manual');
+      request = Promise.all([
+        loadHostedSnapshot('manual'),
+        loadHostedEventoConfig().catch(function () {})
+      ]);
     } else {
       request = fetch('/api/sync', { method: 'POST', headers: { 'Accept': 'application/json' } })
         .then(function (response) {
           return response.json().then(function (payload) {
             if (!response.ok || !payload || !payload.ok) throw new Error('sync');
+            if (payload.evento) applyEventoConfig(payload.evento, { notify: false });
             return payload;
           });
         });
@@ -2098,6 +2682,29 @@
     els.sheetNext = byId('sheet-next');
     els.exportCsv = byId('export-csv');
     els.exportXlsx = byId('export-xlsx');
+    els.deleteDialog = byId('delete-dialog');
+    els.deleteForm = byId('delete-form');
+    els.deleteTargetName = byId('delete-target-name');
+    els.deleteTargetEmail = byId('delete-target-email');
+    els.deleteError = byId('delete-error');
+    els.deleteCancel = byId('delete-cancel');
+    els.deleteConfirm = byId('delete-confirm');
+    els.deleteConfirmLabel = byId('delete-confirm-label');
+
+    els.eventDateForm = byId('event-date-form');
+    els.eventDateInput = byId('event-date-input');
+    els.eventTimeInput = byId('event-time-input');
+    els.eventDateError = byId('event-date-error');
+    els.eventDateSave = byId('event-date-save');
+    els.eventDateSaveLabel = byId('event-date-save-label');
+    els.eventDateDialog = byId('event-date-dialog');
+    els.eventDateConfirmForm = byId('event-date-confirm-form');
+    els.eventDateOld = byId('event-date-old');
+    els.eventDateNew = byId('event-date-new');
+    els.eventDateDialogError = byId('event-date-dialog-error');
+    els.eventDateCancel = byId('event-date-cancel');
+    els.eventDateConfirm = byId('event-date-confirm');
+    els.eventDateConfirmLabel = byId('event-date-confirm-label');
     els.toastRegion = byId('toast-region');
   }
 
@@ -2109,6 +2716,8 @@
     els.exportCsv.addEventListener('click', exportCsv);
     els.exportXlsx.addEventListener('click', exportXlsx);
     els.refreshBtn.addEventListener('click', refreshData);
+    bindDeleteDialog();
+    initEventDate();
     initFormLink();
 
     if (HOSTED) {

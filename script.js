@@ -1,6 +1,6 @@
 /* =========================================================
    Webinar AGR — interações da landing page
-   - Contagem regressiva para 06/01/2027, 17h (America/Sao_Paulo)
+   - Contagem regressiva para a data configurada do evento (America/Sao_Paulo)
    - Validação e envio do formulário de inscrição
    - Modal da Política de Privacidade e rolagem da chamada final
    - Movimento: barra de progresso, revelações ao rolar e pulso dos segundos
@@ -21,8 +21,11 @@
     endpoint: '',
     minFillMs: 2500,
     requestTimeoutMs: 20000,
+    evento: 'webinar-myfly-2026-12-25',
     eventStart: '2027-01-06T17:00:00-03:00'
   };
+
+  var setCountdownTarget = null;
 
   var SEGMENTOS = ['Varejo', 'Contabilidade', 'Comércio', 'Outro'];
   var ORIGENS_INFORMADAS = [
@@ -213,15 +216,98 @@
       }
     }
 
-    if (!Number.isFinite(target)) {
-      showEnded();
-      return;
+    setCountdownTarget = function (next) {
+      var parsed = typeof next === 'number' ? next : new Date(next).getTime();
+      if (!Number.isFinite(parsed)) {
+        showEnded();
+        return;
+      }
+      target = parsed;
+      previousSeconds = null;
+      if (timerId !== null) {
+        window.clearInterval(timerId);
+        timerId = null;
+      }
+      if (grid) grid.hidden = false;
+      if (title) title.hidden = false;
+      if (ended) ended.hidden = true;
+      root.setAttribute('aria-label', 'Contagem regressiva para o início do webinar');
+      render();
+      if (timerId === null && target > Date.now()) {
+        timerId = window.setInterval(render, 1000);
+      }
+    };
+
+    setCountdownTarget(target);
+  }
+
+  /* ---------------------------------------------------------
+     Data do evento (configuração compartilhada no Supabase)
+     --------------------------------------------------------- */
+  function applyEventoConfig(input) {
+    var modulo = window.AGREvento;
+    if (!modulo || typeof modulo.normalizeEvento !== 'function') return false;
+    var evento = modulo.normalizeEvento(input);
+    if (!evento) return false;
+    modulo.applyEvento(document, evento);
+    var inicioIso = modulo.getInicioIso(evento);
+    if (inicioIso && typeof setCountdownTarget === 'function') {
+      setCountdownTarget(inicioIso);
+    }
+    return true;
+  }
+
+  function loadEventoConfig() {
+    var modulo = window.AGREvento;
+    if (!modulo || typeof modulo.applyEvento !== 'function') return;
+    modulo.applyEvento(document, modulo.DEFAULT_EVENTO);
+
+    if (typeof fetch !== 'function') return;
+    var base = String(CONFIG.supabaseUrl || '').trim().replace(/\/+$/, '');
+    var eventoSlug = String(CONFIG.evento || '').trim();
+    if (!base || !eventoSlug) return;
+
+    var url =
+      base +
+      '/rest/v1/evento_config?evento=eq.' +
+      encodeURIComponent(eventoSlug) +
+      '&select=evento,data,hora&limit=1';
+    var headers = { 'Accept': 'application/json' };
+    if (CONFIG.supabasePublishableKey) {
+      headers.apikey = String(CONFIG.supabasePublishableKey);
     }
 
-    render();
-    if (timerId === null && target > Date.now()) {
-      timerId = window.setInterval(render, 1000);
+    var controller = null;
+    var timeoutId = null;
+    if (typeof AbortController === 'function') {
+      controller = new AbortController();
+      timeoutId = window.setTimeout(function () {
+        controller.abort();
+      }, 8000);
     }
+
+    fetch(url, {
+      method: 'GET',
+      mode: 'cors',
+      cache: 'no-store',
+      headers: headers,
+      signal: controller ? controller.signal : undefined
+    })
+      .then(function (response) {
+        if (!response.ok) throw new Error('http');
+        return response.json();
+      })
+      .then(function (rows) {
+        if (!Array.isArray(rows) || !rows.length) return;
+        var evento = modulo.normalizeEvento(rows[0]);
+        if (evento) applyEventoConfig(evento);
+      })
+      .catch(function () {
+        // mantém a data padrão exibida na página
+      })
+      .finally(function () {
+        if (timeoutId !== null) window.clearTimeout(timeoutId);
+      });
   }
 
   /* ---------------------------------------------------------
@@ -941,6 +1027,7 @@
   function init() {
     initIntro();
     initCountdown();
+    loadEventoConfig();
     initForm();
     initPrivacyDialog();
     initScrollToForm();

@@ -11,6 +11,7 @@ const {
   validateRegistration,
   mapRpcResult,
 } = require('./lib/validation');
+const AGREvento = require('../event-date.js');
 
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -46,8 +47,10 @@ const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$
 const SUPABASE_SERVICE_ROLE_KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
 const EVENTO = process.env.EVENTO || EVENTO_PADRAO;
 const TABLE = 'inscricoes';
+const TABLE_CONFIG = 'evento_config';
 const PAGE_SIZE = 1000;
 const MAX_BODY_BYTES = 20000;
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
 const ALLOWED_HOSTNAMES = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
 
@@ -87,6 +90,88 @@ let syncPromise = null;
 let pendingChanges = [];
 let channel = null;
 let fallbackTimer = null;
+let eventoConfig = {
+  data: AGREvento.DEFAULT_EVENTO.data,
+  hora: AGREvento.DEFAULT_EVENTO.hora,
+};
+let eventoAtualizadoEm = null;
+
+function normalizeInscricaoId(value) {
+  const raw = String(value === null || value === undefined ? '' : value).trim().toLowerCase();
+  return UUID_REGEX.test(raw) ? raw : null;
+}
+
+function normalizeEventoConfig(input) {
+  const normalized = AGREvento.normalizeEvento(input);
+  if (!normalized) return null;
+  return { data: normalized.data, hora: normalized.hora };
+}
+
+function publicEventoConfig() {
+  return {
+    data: eventoConfig.data,
+    hora: eventoConfig.hora,
+    atualizadoEm: eventoAtualizadoEm,
+  };
+}
+
+function applyEventoConfigFromRow(row, options = {}) {
+  if (!row || (row.evento && row.evento !== EVENTO)) return false;
+  const normalized = normalizeEventoConfig({ data: row.data, hora: row.hora });
+  if (!normalized) return false;
+  const changed = normalized.data !== eventoConfig.data || normalized.hora !== eventoConfig.hora;
+  eventoConfig = normalized;
+  eventoAtualizadoEm = row.atualizado_em || new Date().toISOString();
+  if (changed && options.broadcast) {
+    broadcast('evento', publicEventoConfig());
+  }
+  return changed;
+}
+
+async function loadEventoConfig(options = {}) {
+  try {
+    const { data, error } = await db
+      .from(TABLE_CONFIG)
+      .select('evento,data,hora,atualizado_em')
+      .eq('evento', EVENTO)
+      .limit(1);
+    if (error) throw error;
+    const row = Array.isArray(data) ? data[0] : data;
+    if (row) applyEventoConfigFromRow(row, { broadcast: !!options.broadcast });
+  } catch (error) {
+    console.error('Falha ao carregar a data do evento:', error.message || error);
+  }
+  return publicEventoConfig();
+}
+
+async function saveEventoConfig(input) {
+  const normalized = normalizeEventoConfig(input);
+  if (!normalized) return null;
+  const now = new Date().toISOString();
+  const { data, error } = await db
+    .from(TABLE_CONFIG)
+    .upsert(
+      {
+        evento: EVENTO,
+        data: normalized.data,
+        hora: normalized.hora,
+        atualizado_em: now,
+      },
+      { onConflict: 'evento' },
+    )
+    .select('evento,data,hora,atualizado_em');
+  if (error) throw error;
+  const row = (Array.isArray(data) ? data[0] : data) || {
+    evento: EVENTO,
+    data: normalized.data,
+    hora: normalized.hora,
+    atualizado_em: now,
+  };
+  applyEventoConfigFromRow(row, { broadcast: false });
+  eventoAtualizadoEm = row.atualizado_em || now;
+  broadcast('evento', publicEventoConfig());
+  return publicEventoConfig();
+}
 
 function sortRows(rows) {
   return rows.sort((a, b) => {
@@ -245,6 +330,15 @@ function startRealtime() {
       'postgres_changes',
       { event: 'DELETE', schema: 'public', table: TABLE },
       (payload) => handleRealtimeChange('DELETE', payload.old),
+    )
+    .on(
+      'postgres_changes',
+      { event: '*', schema: 'public', table: TABLE_CONFIG },
+      (payload) => {
+        if (payload && payload.new) {
+          applyEventoConfigFromRow(payload.new, { broadcast: true });
+        }
+      },
     )
     .subscribe((status) => {
       if (status === 'SUBSCRIBED') {
@@ -424,6 +518,102 @@ async function handleCreate(req, res) {
   }
 }
 
+async function handleDelete(req, res, rawId) {
+  const id = normalizeInscricaoId(rawId);
+  if (!id) {
+    sendJson(res, 400, {
+      ok: false,
+      code: 'BAD_REQUEST',
+      message: 'Identificador de inscrição inválido.',
+    });
+    return;
+  }
+
+  try {
+    const { data, error } = await db
+      .from(TABLE)
+      .delete()
+      .eq('id', id)
+      .eq('evento', EVENTO)
+      .select('id');
+
+    if (error) {
+      console.error('Falha ao excluir inscrição no Supabase:', error.message || error);
+      sendJson(res, 500, {
+        ok: false,
+        code: 'SERVER_ERROR',
+        message: 'Não foi possível excluir a inscrição agora. Tente novamente.',
+      });
+      return;
+    }
+
+    const deleted = Array.isArray(data) ? data : data ? [data] : [];
+    if (!deleted.length) {
+      sendJson(res, 404, {
+        ok: false,
+        code: 'NOT_FOUND',
+        message: 'Inscrição não encontrada ou já excluída.',
+      });
+      return;
+    }
+
+    const change = applyChangeToMap('DELETE', { id, evento: EVENTO });
+    if (change) {
+      lastSyncAt = new Date().toISOString();
+      broadcast('change', change);
+    }
+
+    sendJson(res, 200, { ok: true, code: 'DELETED', id });
+  } catch (error) {
+    console.error('Erro ao excluir inscrição pelo mini app:', error.message || error);
+    sendJson(res, 500, {
+      ok: false,
+      code: 'SERVER_ERROR',
+      message: 'Não foi possível excluir a inscrição agora. Tente novamente.',
+    });
+  }
+}
+
+async function handleEventoUpdate(req, res) {
+  const contentType = String(req.headers['content-type'] || '').toLowerCase();
+  if (!contentType.startsWith('application/json')) {
+    sendJson(res, 415, { ok: false, code: 'UNSUPPORTED_MEDIA_TYPE', message: MENSAGENS.bodyInvalido });
+    return;
+  }
+
+  let body;
+  try {
+    body = await readJsonBody(req);
+  } catch (error) {
+    const status = error.status === 413 ? 413 : 400;
+    const message = status === 413 ? MENSAGENS.generica : MENSAGENS.bodyInvalido;
+    sendJson(res, status, { ok: false, code: status === 413 ? 'PAYLOAD_TOO_LARGE' : 'BAD_REQUEST', message });
+    return;
+  }
+
+  const normalized = normalizeEventoConfig(body);
+  if (!normalized) {
+    sendJson(res, 400, {
+      ok: false,
+      code: 'BAD_REQUEST',
+      message: 'Informe uma data e um horário válidos para o evento.',
+    });
+    return;
+  }
+
+  try {
+    const saved = await saveEventoConfig(normalized);
+    sendJson(res, 200, { ok: true, code: 'EVENTO_UPDATED', evento: saved });
+  } catch (error) {
+    console.error('Erro ao salvar a data do evento pelo mini app:', error.message || error);
+    sendJson(res, 500, {
+      ok: false,
+      code: 'SERVER_ERROR',
+      message: 'Não foi possível salvar a data do evento agora. Tente novamente.',
+    });
+  }
+}
+
 function handleApi(req, res, pathname) {
   if (pathname === '/api/events' && req.method === 'GET') {
     res.writeHead(200, {
@@ -440,6 +630,7 @@ function handleApi(req, res, pathname) {
       registros: listarRegistros(),
       status: realtimeStatus,
       atualizadoEm: lastSyncAt,
+      evento: publicEventoConfig(),
     });
 
     const heartbeat = setInterval(() => {
@@ -465,7 +656,18 @@ function handleApi(req, res, pathname) {
       registros: listarRegistros(),
       status: realtimeStatus,
       atualizadoEm: lastSyncAt,
+      evento: publicEventoConfig(),
     });
+    return;
+  }
+
+  if (pathname === '/api/evento' && req.method === 'GET') {
+    sendJson(res, 200, { ok: true, evento: publicEventoConfig() });
+    return;
+  }
+
+  if (pathname === '/api/evento' && req.method === 'PUT') {
+    handleEventoUpdate(req, res);
     return;
   }
 
@@ -474,9 +676,28 @@ function handleApi(req, res, pathname) {
     return;
   }
 
+  const deleteMatch = pathname.match(/^\/api\/inscricoes\/([^/]+)$/);
+  if (deleteMatch && req.method === 'DELETE') {
+    let idParam;
+    try {
+      idParam = decodeURIComponent(deleteMatch[1]);
+    } catch (_error) {
+      idParam = '';
+    }
+    handleDelete(req, res, idParam);
+    return;
+  }
+
   if (pathname === '/api/sync' && req.method === 'POST') {
-    synchronize('manual')
-      .then(() => sendJson(res, 200, { ok: true, status: realtimeStatus, atualizadoEm: lastSyncAt }))
+    Promise.all([synchronize('manual'), loadEventoConfig({ broadcast: true })])
+      .then(() =>
+        sendJson(res, 200, {
+          ok: true,
+          status: realtimeStatus,
+          atualizadoEm: lastSyncAt,
+          evento: publicEventoConfig(),
+        }),
+      )
       .catch(() => sendJson(res, 502, { ok: false, message: 'Não foi possível atualizar agora.' }));
     return;
   }
@@ -487,6 +708,7 @@ function handleApi(req, res, pathname) {
       realtime: realtimeStatus,
       atualizadoEm: lastSyncAt,
       total: registros.size,
+      evento: publicEventoConfig(),
     });
     return;
   }
@@ -613,11 +835,7 @@ server.on('error', (error) => {
 });
 
 async function start() {
-  try {
-    await synchronize('startup');
-  } catch (_error) {
-    // o painel segue aberto e tenta novamente pelo fallback
-  }
+  await Promise.allSettled([synchronize('startup'), loadEventoConfig()]);
 
   server.listen(PORT, HOST, () => {
     console.log(`Painel local do Webinar AGR: http://${HOST}:${PORT}`);
@@ -648,4 +866,7 @@ module.exports = {
   resolveStaticFile,
   listarRegistros,
   isTrustedLocalRequest,
+  normalizeInscricaoId,
+  normalizeEventoConfig,
+  publicEventoConfig,
 };

@@ -25,9 +25,14 @@ const MAX_ORIGEM_LEAD = 80;
 const MAX_ORIGEM_INFORMADA = 80;
 const SPAM_MESSAGE = 'Não foi possível enviar sua inscrição. Recarregue a página e tente novamente.';
 const GENERIC_ERROR_MESSAGE = 'Não foi possível registrar sua inscrição agora. Tente novamente em instantes.';
+const DELETE_ERROR_MESSAGE = 'Não foi possível excluir a inscrição agora. Tente novamente.';
+const EVENTO_ERROR_MESSAGE = 'Não foi possível salvar a data do evento agora. Tente novamente.';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HEX32_REGEX = /^[0-9a-f]{32}$/i;
+const DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
+const TIME_REGEX = /^([01]\d|2[0-3]):([0-5]\d)(?::[0-5]\d)?$/;
+const EVENTO_SLUG_REGEX = /^[a-z0-9][a-z0-9-]{0,79}$/i;
 
 type InscricaoBody = Record<string, unknown>;
 
@@ -75,6 +80,30 @@ function normalizeUuid(value: unknown): string | null {
     return `${raw.slice(0, 8)}-${raw.slice(8, 12)}-${raw.slice(12, 16)}-${raw.slice(16, 20)}-${raw.slice(20)}`;
   }
   return null;
+}
+
+function normalizeEventDate(value: unknown): string | null {
+  const match = DATE_REGEX.exec(cleanText(value));
+  if (!match) return null;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (year < 2000 || year > 2100) return null;
+  const check = new Date(Date.UTC(year, month - 1, day));
+  if (
+    check.getUTCFullYear() !== year ||
+    check.getUTCMonth() !== month - 1 ||
+    check.getUTCDate() !== day
+  ) {
+    return null;
+  }
+  return `${match[1]}-${match[2]}-${match[3]}`;
+}
+
+function normalizeEventTime(value: unknown): string | null {
+  const match = TIME_REGEX.exec(cleanText(value));
+  if (!match) return null;
+  return `${match[1]}:${match[2]}`;
 }
 
 function normalizeOrigemLead(value: unknown): string | null {
@@ -297,6 +326,141 @@ Deno.serve(async (request: Request): Promise<Response> => {
         400,
         corsOrigin,
       );
+    }
+
+    if (body.action === 'update-evento') {
+      const evento = cleanText(body.evento);
+      if (!EVENTO_SLUG_REGEX.test(evento)) {
+        return jsonResponse(
+          { ok: false, code: 'BAD_REQUEST', message: 'Evento inválido.' },
+          400,
+          corsOrigin,
+        );
+      }
+      const data = normalizeEventDate(body.data);
+      const hora = normalizeEventTime(body.hora);
+      if (!data || !hora) {
+        return jsonResponse(
+          {
+            ok: false,
+            code: 'BAD_REQUEST',
+            message: 'Informe uma data e um horário válidos para o evento.',
+          },
+          400,
+          corsOrigin,
+        );
+      }
+
+      const updatedAt = new Date().toISOString();
+      const upsertResponse = await fetch(
+        `${supabaseUrl}/rest/v1/evento_config?on_conflict=evento`,
+        {
+          method: 'POST',
+          headers: {
+            'apikey': key,
+            'Authorization': `Bearer ${key}`,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'Prefer': 'resolution=merge-duplicates,return=representation',
+          },
+          body: JSON.stringify({
+            evento,
+            data,
+            hora,
+            atualizado_em: updatedAt,
+          }),
+          signal: AbortSignal.timeout(10000),
+        },
+      );
+
+      if (!upsertResponse.ok) {
+        const details = await upsertResponse.text();
+        console.error(
+          'painel-inscricoes: falha ao salvar data do evento',
+          upsertResponse.status,
+          details.slice(0, 300),
+        );
+        return jsonResponse(
+          { ok: false, code: 'SERVER_ERROR', message: EVENTO_ERROR_MESSAGE },
+          500,
+          corsOrigin,
+        );
+      }
+
+      return jsonResponse(
+        {
+          ok: true,
+          code: 'EVENTO_UPDATED',
+          evento: { evento, data, hora, atualizadoEm: updatedAt },
+        },
+        200,
+        corsOrigin,
+      );
+    }
+
+    if (body.action === 'delete') {
+      const id = normalizeUuid(body.id);
+      if (!id) {
+        return jsonResponse(
+          { ok: false, code: 'BAD_REQUEST', message: 'Identificador de inscrição inválido.' },
+          400,
+          corsOrigin,
+        );
+      }
+
+      let eventoFilter = '';
+      if (body.evento !== undefined) {
+        const evento = cleanText(body.evento);
+        if (!/^[a-z0-9][a-z0-9-]{0,79}$/i.test(evento)) {
+          return jsonResponse(
+            { ok: false, code: 'BAD_REQUEST', message: 'Evento da inscrição inválido.' },
+            400,
+            corsOrigin,
+          );
+        }
+        eventoFilter = `&evento=eq.${encodeURIComponent(evento)}`;
+      }
+
+      const deleteResponse = await fetch(`${supabaseUrl}/rest/v1/inscricoes?id=eq.${id}${eventoFilter}`, {
+        method: 'DELETE',
+        headers: {
+          'apikey': key,
+          'Authorization': `Bearer ${key}`,
+          'Accept': 'application/json',
+          'Prefer': 'return=representation',
+        },
+        signal: AbortSignal.timeout(10000),
+      });
+
+      if (!deleteResponse.ok) {
+        const details = await deleteResponse.text();
+        console.error(
+          'painel-inscricoes: falha ao excluir inscrição',
+          deleteResponse.status,
+          details.slice(0, 300),
+        );
+        return jsonResponse(
+          { ok: false, code: 'SERVER_ERROR', message: DELETE_ERROR_MESSAGE },
+          500,
+          corsOrigin,
+        );
+      }
+
+      let deleted: unknown;
+      try {
+        deleted = await deleteResponse.json();
+      } catch (_error) {
+        deleted = null;
+      }
+      if (!Array.isArray(deleted) || deleted.length === 0) {
+        return jsonResponse(
+          { ok: false, code: 'NOT_FOUND', message: 'Inscrição não encontrada ou já excluída.' },
+          404,
+          corsOrigin,
+        );
+      }
+
+      return jsonResponse({ ok: true, code: 'DELETED', id }, 200, corsOrigin);
     }
 
     // Anti-spam: honeypot invisível e tempo mínimo de preenchimento.
