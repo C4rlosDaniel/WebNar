@@ -27,6 +27,9 @@ const MAX_ORIGEM_INFORMADA = 80;
 const SPAM_MESSAGE = 'Não foi possível enviar sua inscrição. Recarregue a página e tente novamente.';
 const GENERIC_ERROR_MESSAGE = 'Não foi possível registrar sua inscrição agora. Tente novamente em instantes.';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const EMAIL_DOMAIN_ERROR_MESSAGE =
+  'O domínio deste e-mail não parece existir. Confira o endereço digitado.';
+const DNS_TIMEOUT_MS = 2500;
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const HEX32_REGEX = /^[0-9a-f]{32}$/i;
 
@@ -68,6 +71,8 @@ type EmailParams = {
   submissionId: string;
   supabaseUrl: string;
 };
+type EmailSendResult = { enviado: boolean; id: string | null };
+type DnsResult = { status: number; hasAnswer: boolean };
 
 function escapeHtml(value: string): string {
   return value
@@ -319,11 +324,101 @@ function buildEmailText(params: {
   return linhas.join('\n');
 }
 
-async function enviarEmailConfirmacao(params: EmailParams): Promise<boolean> {
+async function resolveDns(name: string, type: 'MX' | 'A' | 'AAAA'): Promise<DnsResult | null> {
+  try {
+    const response = await fetch(
+      `https://dns.google/resolve?name=${encodeURIComponent(name)}&type=${type}`,
+      {
+        headers: { 'Accept': 'application/dns-json' },
+        signal: AbortSignal.timeout(DNS_TIMEOUT_MS),
+      },
+    );
+    if (!response.ok) return null;
+    const data = await response.json().catch(() => null);
+    if (!data || typeof data.Status !== 'number') return null;
+    const answers = Array.isArray(data.Answer) ? data.Answer : [];
+    return { status: data.Status, hasAnswer: answers.length > 0 };
+  } catch (_error) {
+    return null;
+  }
+}
+
+// Valida se o domínio do e-mail existe e aceita mensagens (MX, ou A/AAAA como fallback).
+// Qualquer falha/indisponibilidade do DNS devolve true (fail-open) para não bloquear inscrições legítimas.
+async function emailDomainAcceptsMail(email: string): Promise<boolean> {
+  const at = email.lastIndexOf('@');
+  if (at <= 0) return true;
+  const domain = email.slice(at + 1).trim().toLowerCase().replace(/\.+$/, '');
+  if (!domain || !domain.includes('.') || !/^[a-z0-9.-]+$/.test(domain)) return false;
+
+  const mx = await resolveDns(domain, 'MX');
+  if (!mx) return true;
+  if (mx.status === 3) return false;
+  if (mx.status !== 0) return true;
+  if (mx.hasAnswer) return true;
+
+  // RFC 5321: sem registro MX, tenta entrega pelo endereço do próprio domínio.
+  const a = await resolveDns(domain, 'A');
+  if (!a) return true;
+  if (a.status === 3) return false;
+  if (a.status !== 0) return true;
+  if (a.hasAnswer) return true;
+
+  const aaaa = await resolveDns(domain, 'AAAA');
+  if (!aaaa) return true;
+  if (aaaa.status === 3) return false;
+  if (aaaa.status !== 0) return true;
+  return aaaa.hasAnswer;
+}
+
+async function registrarStatusEmail(params: {
+  supabaseUrl: string;
+  inscricaoId: string;
+  emailId?: string | null;
+  status: 'enviado' | 'falhou';
+}): Promise<void> {
+  try {
+    const payload: Record<string, unknown> = {
+      email_status: params.status,
+      email_status_atualizado_em: new Date().toISOString(),
+    };
+    if (params.emailId) payload.email_provedor_id = params.emailId;
+
+    const response = await fetch(
+      `${params.supabaseUrl}/rest/v1/inscricoes?id=eq.${encodeURIComponent(params.inscricaoId)}`,
+      {
+        method: 'PATCH',
+        headers: {
+          'apikey': serviceKey(),
+          'Authorization': `Bearer ${serviceKey()}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=minimal',
+        },
+        body: JSON.stringify(payload),
+        signal: AbortSignal.timeout(5000),
+      },
+    );
+    if (!response.ok) {
+      const details = await response.text();
+      console.error(
+        'inscricoes: falha ao gravar status do e-mail',
+        response.status,
+        details.slice(0, 300),
+      );
+    }
+  } catch (error) {
+    console.error(
+      'inscricoes: erro ao gravar status do e-mail',
+      error instanceof Error ? error.message : String(error),
+    );
+  }
+}
+
+async function enviarEmailConfirmacao(params: EmailParams): Promise<EmailSendResult> {
   const apiKey = (Deno.env.get('RESEND_API_KEY') || '').trim();
   if (!apiKey) {
     console.warn('inscricoes: RESEND_API_KEY ausente; e-mail de confirmação não enviado.');
-    return false;
+    return { enviado: false, id: null };
   }
 
   const from = (Deno.env.get('EMAIL_FROM') || EMAIL_FROM_PADRAO).trim();
@@ -361,22 +456,22 @@ async function enviarEmailConfirmacao(params: EmailParams): Promise<boolean> {
         response.status,
         details.slice(0, 300),
       );
-      return false;
+      return { enviado: false, id: null };
     }
 
     const data = await response.json().catch(() => null);
     if (data && typeof data.id === 'string' && data.id.trim() !== '') {
-      return true;
+      return { enviado: true, id: data.id.trim() };
     }
 
     console.error('inscricoes: resposta inesperada do Resend', JSON.stringify(data).slice(0, 200));
-    return false;
+    return { enviado: false, id: null };
   } catch (error) {
     console.error(
       'inscricoes: erro ao enviar o e-mail de confirmação',
       error instanceof Error ? error.message : String(error),
     );
-    return false;
+    return { enviado: false, id: null };
   }
 }
 
@@ -522,6 +617,12 @@ Deno.serve(async (request: Request): Promise<Response> => {
     }
 
     const errors = validate(body);
+    if (Object.keys(errors).length === 0) {
+      const email = cleanText(body.email).toLowerCase();
+      if (!(await emailDomainAcceptsMail(email))) {
+        errors.email = EMAIL_DOMAIN_ERROR_MESSAGE;
+      }
+    }
     if (Object.keys(errors).length > 0) {
       return jsonResponse(
         {
@@ -576,12 +677,27 @@ Deno.serve(async (request: Request): Promise<Response> => {
     if (result && result.ok === true && typeof result.id === 'string' && result.id.trim() !== '') {
       let emailEnviado = false;
       if (result.code === 'CREATED') {
-        emailEnviado = await enviarEmailConfirmacao({
+        const envio = await enviarEmailConfirmacao({
           nome: cleanText(body.nome),
           email: cleanText(body.email).toLowerCase(),
           submissionId,
           supabaseUrl,
         });
+        emailEnviado = envio.enviado;
+        if (envio.enviado && envio.id) {
+          await registrarStatusEmail({
+            supabaseUrl,
+            inscricaoId: result.id,
+            emailId: envio.id,
+            status: 'enviado',
+          });
+        } else if (!envio.enviado) {
+          await registrarStatusEmail({
+            supabaseUrl,
+            inscricaoId: result.id,
+            status: 'falhou',
+          });
+        }
       }
       return jsonResponse({ ...result, emailEnviado }, 200, corsOrigin);
     }

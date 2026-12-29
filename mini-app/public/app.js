@@ -270,6 +270,29 @@
     return text || '—';
   }
 
+  function emailStatusLabel(value) {
+    var v = cleanText(value).toLowerCase();
+    if (v === 'entregue') return 'Entregue';
+    if (v === 'enviado') return 'Enviado';
+    if (v === 'atrasado') return 'Atrasado';
+    if (v === 'bounce') return 'Bounce';
+    if (v === 'reclamado') return 'Reclamação';
+    if (v === 'falhou') return 'Falhou';
+    return '—';
+  }
+
+  function emailStatusBadge(value) {
+    var v = cleanText(value).toLowerCase();
+    var label = emailStatusLabel(v);
+    if (!v) return document.createTextNode('—');
+    var cls = 'badge ';
+    if (v === 'entregue') cls += 'badge--ok';
+    else if (v === 'enviado' || v === 'atrasado') cls += 'badge--warn';
+    else if (v === 'bounce' || v === 'reclamado' || v === 'falhou') cls += 'badge--danger';
+    else cls += 'badge--segmento';
+    return el('span', cls, label);
+  }
+
   function normalizeFormUrl(value) {
     var raw = cleanText(value);
     if (!raw) return '';
@@ -348,7 +371,8 @@
       registro.whatsapp,
       formatWhatsapp(registro.whatsapp),
       registro.origem_lead || '',
-      registro.origem_informada || ''
+      registro.origem_informada || '',
+      emailStatusLabel(registro.email_status)
     ].join(' '));
   }
 
@@ -559,7 +583,7 @@
     function fetchPage(from) {
       return hostedClient
         .from('inscricoes')
-        .select('id,submission_id,criado_em,nome,email,empresa,segmento,cargo,whatsapp,consentimento_lgpd,origem,origem_lead,origem_informada,evento')
+        .select('id,submission_id,criado_em,nome,email,empresa,segmento,cargo,whatsapp,consentimento_lgpd,origem,origem_lead,origem_informada,evento,email_provedor_id,email_status,email_status_atualizado_em')
         .eq('evento', EVENTO)
         .order('criado_em', { ascending: true })
         .order('id', { ascending: true })
@@ -1227,6 +1251,9 @@
       tr.appendChild(el('td', 'cell-nowrap', registro.whatsapp ? formatWhatsapp(registro.whatsapp) : '—'));
       tr.appendChild(el('td', '', origemLeadLabel(registro.origem_lead)));
       tr.appendChild(el('td', '', origemInformadaLabel(registro.origem_informada)));
+      var tdEmailStatus = el('td', '');
+      tdEmailStatus.appendChild(emailStatusBadge(registro.email_status));
+      tr.appendChild(tdEmailStatus);
 
       body.appendChild(tr);
     });
@@ -1431,6 +1458,9 @@
       tr.appendChild(el('td', 'cell-nowrap', registro.whatsapp ? formatWhatsapp(registro.whatsapp) : '—'));
       tr.appendChild(el('td', '', origemLeadLabel(registro.origem_lead)));
       tr.appendChild(el('td', '', origemInformadaLabel(registro.origem_informada)));
+      var tdEmailStatus = el('td', '');
+      tdEmailStatus.appendChild(emailStatusBadge(registro.email_status));
+      tr.appendChild(tdEmailStatus);
 
       var tdLgpd = document.createElement('td');
       tdLgpd.appendChild(makeBadge(registro.consentimento_lgpd ? 'Sim' : 'Não', 'badge--ok'));
@@ -1735,6 +1765,7 @@
     'WhatsApp',
     'De onde veio',
     'Como nos conheceu',
+    'Status e-mail confirmação',
     'Consentimento LGPD'
   ];
 
@@ -1750,6 +1781,7 @@
         registro.whatsapp ? formatWhatsapp(registro.whatsapp) : '',
         registro.origem_lead || '',
         registro.origem_informada || '',
+        emailStatusLabel(registro.email_status),
         registro.consentimento_lgpd ? 'Sim' : 'Não'
       ];
     });

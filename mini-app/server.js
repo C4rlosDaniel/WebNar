@@ -240,7 +240,7 @@ async function fetchAllRows() {
   for (;;) {
     const { data, error } = await db
       .from(TABLE)
-      .select('id,submission_id,criado_em,nome,email,empresa,segmento,cargo,whatsapp,consentimento_lgpd,origem,origem_lead,origem_informada,evento')
+      .select('id,submission_id,criado_em,nome,email,empresa,segmento,cargo,whatsapp,consentimento_lgpd,origem,origem_lead,origem_informada,evento,email_provedor_id,email_status,email_status_atualizado_em')
       .eq('evento', EVENTO)
       .order('criado_em', { ascending: true })
       .order('id', { ascending: true })

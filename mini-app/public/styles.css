@@ -1029,6 +1029,16 @@ html.mode-hosted:not(.is-authenticated) .skip-link {
   color: #0F5132;
 }
 
+.badge--warn {
+  background: #FFF3CD;
+  color: #8A5A00;
+}
+
+.badge--danger {
+  background: #FDE8E8;
+  color: #B42318;
+}
+
 .sheet-meta {
   display: flex;
   flex-wrap: wrap;
