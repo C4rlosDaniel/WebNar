@@ -1015,24 +1015,35 @@
         observer.unobserve(el);
         var siblings = groups.get(el.parentElement || document.body) || [el];
         var index = Math.max(0, siblings.indexOf(el));
-        var delay = Math.min(index, 4) * 90;
+        var delay = Math.min(index, 4) * 70;
 
-        el.animate(
+        el.style.willChange = 'opacity, transform';
+        var anim = el.animate(
           [
-            { opacity: 0, transform: 'translate3d(0, 26px, 0)' },
+            { opacity: 0, transform: 'translate3d(0, 16px, 0)' },
             { opacity: 1, transform: 'translate3d(0, 0, 0)' }
           ],
           {
-            duration: 650,
+            duration: 480,
             delay: delay,
-            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
-            fill: 'backwards'
+            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            fill: 'both'
           }
         );
+        function clearWillChange() {
+          el.style.willChange = '';
+          el.style.opacity = '';
+          el.style.transform = '';
+        }
+        if (anim && typeof anim.finished === 'object' && anim.finished && typeof anim.finished.then === 'function') {
+          anim.finished.then(clearWillChange, clearWillChange);
+        } else {
+          window.setTimeout(clearWillChange, 480 + delay + 60);
+        }
       });
     }, {
-      threshold: 0.12,
-      rootMargin: '0px 0px -6% 0px'
+      threshold: 0.1,
+      rootMargin: '0px 0px -2% 0px'
     });
 
     items.forEach(function (el) {

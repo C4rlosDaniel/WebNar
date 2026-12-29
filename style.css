@@ -135,20 +135,15 @@ html.intro-lock body {
 @keyframes introMark {
   0% {
     opacity: 0;
-    transform: scale(0.35);
-    filter: blur(8px);
+    transform: scale(0.92);
   }
-  55% {
+  60% {
     opacity: 1;
-    transform: scale(1.06);
-    filter: blur(0);
-  }
-  78% {
-    transform: scale(0.99);
+    transform: scale(1.02);
   }
   100% {
     opacity: 1;
-    transform: scale(1.03);
+    transform: scale(1);
   }
 }
 
