@@ -39,6 +39,9 @@ const EMAIL_REPLY_TO_PADRAO = 'comercial@myfly.store';
 const EMAIL_TIMEOUT_MS = 6000;
 const EVENTO_SLUG_PADRAO = 'webinar-myfly-2026-12-25';
 const EVENTO_PADRAO: EventoInfo = { data: '2027-01-06', hora: '17:00' };
+const MEET_URL = 'https://meet.google.com/wen-bsqt-giv';
+const EVENTO_TITULO = 'Webinar - Reforma Tributária Hiper';
+const EVENTO_DURACAO_MIN = 60;
 const DIAS_SEMANA = [
   'domingo',
   'segunda-feira',
@@ -234,11 +237,91 @@ function serviceKey(): string {
   throw new Error('Chave de serviço do Supabase não configurada no ambiente da função.');
 }
 
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+function eventoStartUtc(evento: EventoInfo): Date {
+  const [ano, mes, dia] = evento.data.split('-').map(Number);
+  const [hora, minuto] = evento.hora.split(':').map(Number);
+  // Horário de Brasília (UTC-3, sem horário de verão).
+  return new Date(Date.UTC(ano, mes - 1, dia, hora + 3, minuto, 0));
+}
+
+function formatIcsUtc(date: Date): string {
+  return date.getUTCFullYear() +
+    pad2(date.getUTCMonth() + 1) +
+    pad2(date.getUTCDate()) + 'T' +
+    pad2(date.getUTCHours()) +
+    pad2(date.getUTCMinutes()) +
+    pad2(date.getUTCSeconds()) + 'Z';
+}
+
+function escapeIcsText(value: string): string {
+  return value
+    .replace(/\\/g, '\\\\')
+    .replace(/;/g, '\\;')
+    .replace(/,/g, '\\,')
+    .replace(/\n/g, '\\n');
+}
+
+function buildGoogleCalendarUrl(evento: EventoInfo): string {
+  const start = eventoStartUtc(evento);
+  const end = new Date(start.getTime() + EVENTO_DURACAO_MIN * 60 * 1000);
+  const dates = formatIcsUtc(start) + '/' + formatIcsUtc(end);
+  const details = 'Participe pelo Google Meet: ' + MEET_URL + '\n\nWebinar AGR - Reforma Tributária Hiper';
+  const params = new URLSearchParams({
+    action: 'TEMPLATE',
+    text: EVENTO_TITULO,
+    dates,
+    details,
+    location: MEET_URL,
+    ctz: 'America/Sao_Paulo',
+  });
+  return 'https://calendar.google.com/calendar/render?' + params.toString();
+}
+
+function buildIcs(evento: EventoInfo): string {
+  const start = eventoStartUtc(evento);
+  const end = new Date(start.getTime() + EVENTO_DURACAO_MIN * 60 * 1000);
+  const dtstamp = formatIcsUtc(new Date());
+  const uid = 'webinar-agr-' + evento.data.replace(/-/g, '') + '@myfly.store';
+  const description = 'Participe pelo Google Meet: ' + MEET_URL + '\n\nWebinar AGR - Reforma Tributária Hiper';
+  const lines = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//AGR//Webinar AGR//PT-BR',
+    'CALSCALE:GREGORIAN',
+    'METHOD:PUBLISH',
+    'BEGIN:VEVENT',
+    'UID:' + uid,
+    'DTSTAMP:' + dtstamp,
+    'DTSTART:' + formatIcsUtc(start),
+    'DTEND:' + formatIcsUtc(end),
+    'SUMMARY:' + escapeIcsText(EVENTO_TITULO),
+    'DESCRIPTION:' + escapeIcsText(description),
+    'LOCATION:' + escapeIcsText(MEET_URL),
+    'URL:' + escapeIcsText(MEET_URL),
+    'STATUS:CONFIRMED',
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ];
+  return lines.join('\r\n') + '\r\n';
+}
+
+function utf8ToBase64(value: string): string {
+  const bytes = new TextEncoder().encode(value);
+  let binary = '';
+  for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary);
+}
+
 function buildEmailHtml(params: {
   primeiroNome: string;
   dataLonga: string;
   replyTo: string;
   webinarUrl: string | null;
+  calendarUrl: string;
 }): string {
   const nome = escapeHtml(params.primeiroNome);
   const data = escapeHtml(params.dataLonga);
@@ -310,8 +393,16 @@ function buildEmailHtml(params: {
                 </tr>
               </table>
 
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 16px;">
+                <tr>
+                  <td>
+                    <a href="${escapeHtml(params.calendarUrl)}" target="_blank" rel="noopener" style="display:inline-block;background-color:#1F3D9E;color:#ffffff;font-size:15px;font-weight:bold;text-decoration:none;padding:12px 22px;border-radius:8px;">Adicionar ao Google Agenda</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:0 0 14px;font-size:13px;line-height:1.6;color:#5a678a;">Também enviamos um arquivo <strong>webinar-agr.ics</strong> em anexo para adicionar ao Outlook, Apple Agenda ou outro calendário.</p>
               ${botao}
-              <p style="margin:18px 0 14px;font-size:15px;line-height:1.6;color:#17286B;">Anote na sua agenda. Se precisar falar com a equipe, responda este e-mail ou escreva para <a href="${replyToHref}" style="color:#1F3D9E;text-decoration:underline;">${replyTo}</a>.</p>
+              <p style="margin:18px 0 14px;font-size:15px;line-height:1.6;color:#17286B;">Se precisar falar com a equipe, responda este e-mail ou escreva para <a href="${replyToHref}" style="color:#1F3D9E;text-decoration:underline;">${replyTo}</a>.</p>
               <p style="margin:0;font-size:15px;line-height:1.6;color:#17286B;">Até o webinar!<br><strong>Equipe AGR</strong></p>
             </td>
           </tr>
@@ -331,6 +422,7 @@ function buildEmailText(params: {
   dataLonga: string;
   replyTo: string;
   webinarUrl: string | null;
+  calendarUrl: string;
 }): string {
   const linhas = [
     'Inscrição confirmada!',
@@ -361,7 +453,10 @@ function buildEmailText(params: {
   }
   linhas.push(
     '',
-    `Anote na sua agenda. Se precisar falar com a equipe, responda este e-mail ou escreva para ${params.replyTo}.`,
+    `Adicionar ao Google Agenda: ${params.calendarUrl}`,
+    'Também enviamos um arquivo webinar-agr.ics em anexo para adicionar ao Outlook, Apple Agenda ou outro calendário.',
+    '',
+    `Se precisar falar com a equipe, responda este e-mail ou escreva para ${params.replyTo}.`,
     '',
     'Até o webinar!',
     'Equipe AGR',
@@ -476,7 +571,9 @@ async function enviarEmailConfirmacao(params: EmailParams): Promise<EmailSendRes
   const primeiroNome = primeiroNomeBruto
     ? primeiroNomeBruto.charAt(0).toUpperCase() + primeiroNomeBruto.slice(1).toLowerCase()
     : 'Participante';
-  const conteudo = { primeiroNome, dataLonga, replyTo, webinarUrl };
+  const calendarUrl = buildGoogleCalendarUrl(evento);
+  const icsContent = utf8ToBase64(buildIcs(evento));
+  const conteudo = { primeiroNome, dataLonga, replyTo, webinarUrl, calendarUrl };
 
   try {
     const response = await fetch(RESEND_API_URL, {
@@ -490,9 +587,15 @@ async function enviarEmailConfirmacao(params: EmailParams): Promise<EmailSendRes
         from,
         to: [params.email],
         reply_to: replyTo,
-        subject: 'Inscrição confirmada — Webinar AGR',
+        subject: 'Inscrição confirmada: Webinar AGR em 06/01, às 17h',
         html: buildEmailHtml(conteudo),
         text: buildEmailText(conteudo),
+        attachments: [
+          {
+            filename: 'webinar-agr.ics',
+            content: icsContent,
+          },
+        ],
       }),
       signal: AbortSignal.timeout(EMAIL_TIMEOUT_MS),
     });
